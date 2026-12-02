@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -20,6 +20,7 @@
     "@turf/ellipse": "^7.4.0",
     "@turf/helpers": "^7.4.0",
     "@turf/line-arc": "^7.4.0",
+    "@turf/turf": "^7.4.0",
     "@workbench/shared": "*",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
