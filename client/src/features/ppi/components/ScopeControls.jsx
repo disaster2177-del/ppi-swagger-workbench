@@ -1,6 +1,6 @@
 import { IDENTITY_COLORS, IDENTITY_LABELS, KIND_LABELS } from '../lib/symbology.js';
 
-export const RANGE_STEPS = [0.5, 1, 2, 3, 6, 12, 24, 48, 96, 192];
+export const RANGE_STEPS = [0.5, 1, 2, 3, 6, 12, 24, 32,48,64, 96, 192,250,300,350,400,500,600,700,800,900,1000,1100,1200,1300,5000];
 
 export default function ScopeControls({ settings, setSettings, filters, setFilters, counts, onRecenter }) {
   const set = (patch) => setSettings((s) => ({ ...s, ...patch }));

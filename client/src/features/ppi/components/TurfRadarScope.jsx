@@ -42,7 +42,7 @@ export default function TurfRadarScope({
   );
 
   // Projection centre: own ship, or (0,0) if only relative positions exist yet.
-  const own = useMemo(() => (reference ? [reference.lon, reference.lat] : [0, 0]), [reference]);
+  const own = useMemo(() => (reference ? [reference.lon, reference.lat] : [20, 70]), [reference]);
   const aeqd = useMemo(() => createAeqd(own), [own]);
 
   // Turf work happens here, once per data / own-ship update - not per frame or per pan.
@@ -101,8 +101,16 @@ export default function TurfRadarScope({
     if (drag.current && !drag.current.moved) onSelect(null);
     drag.current = null;
   };
-  const select = (id) => (e) => {
+  const select = (id,o) => (e) => {
+    // console.log(e)
     e.stopPropagation();
+
+    const CLASS_TO_FIND = "obj";
+    // Search the clicked element and its ancestors (including itself)
+    const matched = e.target.closest(`.${CLASS_TO_FIND}`);
+
+    console.log(matched);
+    
     onSelect(id);
   };
 
@@ -127,7 +135,7 @@ export default function TurfRadarScope({
           }}
           onWheel={(e) => onRangeStep(e.deltaY > 0 ? 1 : -1)}
         >
-          <defs>
+          {/* <defs>
             <clipPath id="turf-scope-clip">
               <circle cx={view.cx} cy={view.cy} r={radiusPx} />
             </clipPath>
@@ -137,7 +145,7 @@ export default function TurfRadarScope({
             </radialGradient>
           </defs>
 
-          <circle cx={view.cx} cy={view.cy} r={radiusPx} fill="url(#turf-scope-bg)" className="scope-face" />
+          <circle cx={view.cx} cy={view.cy} r={radiusPx} fill="url(#turf-scope-bg)" className="scope-face" /> */}
 
           <g clipPath="url(#turf-scope-clip)">
             <RangeRings view={view} />
@@ -152,7 +160,8 @@ export default function TurfRadarScope({
                 settings={settings}
                 selected={o.id === selectedId}
                 alerted={alertedTracks.has(o.id)}
-                onSelect={select(o.id)}
+                onSelect={select(o.id,o)}
+                onMouseUp={onMouseUp}
                 now={now}
               />
             ))}
@@ -225,9 +234,9 @@ export default function TurfRadarScope({
 }
 
 /** Draws one object from its Turf-built shape (already in local NM). */
-function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect, now }) {
+function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,onMouseUp, now }) {
   const color = colorOf(obj);
-  const stale = obj.ttlSec !== 0 && now - obj.receivedAt > 15_000;
+  const stale = obj.ttlSec !== 0 && now - obj.receivedAt > 300_000;
   const common = {
     stroke: color,
     strokeWidth: obj.style?.width ?? (selected ? 2.5 : 1.5),
@@ -241,27 +250,28 @@ function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,
     const p = project(shape.at);
     const idColor = obj.style?.color ?? identityColor(obj.identity);
     const air = String(obj.properties?.domain ?? '').toUpperCase() === 'AIR';
+    const category = String(obj.properties?.domain ?? 'SURFACE').toUpperCase();
     return (
       <g className="obj" onMouseDown={onSelect} opacity={stale ? 0.45 : 1}>
-        {obj.kind === 'TRACK' &&
+        {/* {obj.kind === 'TRACK' &&
           settings.showTrails &&
           shape.trail.map((t, i) => {
             const tp = project(t);
             return <circle key={i} cx={tp.x} cy={tp.y} r={1.4} fill={idColor} opacity={0.25 + (0.6 * i) / shape.trail.length} />;
-          })}
-        {settings.showLeaders && shape.leader && (() => {
+          })} */}
+        {/* {settings.showLeaders && shape.leader && (() => {
           const e = project(shape.leader);
           return <line x1={p.x} y1={p.y} x2={e.x} y2={e.y} stroke={idColor} strokeWidth={1.3} />;
-        })()}
+        })()} */}
         {alerted && <circle cx={p.x} cy={p.y} r={SYMBOL_SIZE + 7} className="zone-alert-ring" />}
         {obj.kind === 'TRACK' ? (
           <path
-            d={framePath(obj.identity, SYMBOL_SIZE, air)}
+            d={framePath(obj.identity, SYMBOL_SIZE, air, category)}
             transform={`translate(${p.x},${p.y})`}
-            stroke={idColor}
-            strokeWidth={selected ? 2.4 : 1.8}
+            stroke="#050b11"
+            strokeWidth={selected ? 1 : 0.5}
             strokeDasharray={isDashedIdentity(obj.identity) ? '3 2' : undefined}
-            fill="rgba(5,13,20,0.6)"
+            fill="rgb(255, 238, 88)"
           />
         ) : (
           <g transform={`translate(${p.x},${p.y})`} stroke={idColor} strokeWidth={1.6}>
@@ -297,7 +307,6 @@ function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,
         {settings.showLabels && (
           <Label x={labelPt.x + 6} y={labelPt.y - 4} color={color}>
             {obj.label}
-            {obj.kind === 'BEARING' ? ` ${formatBearing(obj.geometry.bearing)}` : ''}
           </Label>
         )}
       </g>
@@ -308,7 +317,7 @@ function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,
   const d = toPath(shape.ring.map(project), true);
   const at = project(shape.labelAt);
   return (
-    <g className="obj" onMouseDown={onSelect}>
+    <g className="obj" onMouseDown={onSelect} onMouseUp={onMouseUp} >
       <path d={d} {...common} />
       <path d={d} className="hit-stroke" />
       {settings.showLabels && (

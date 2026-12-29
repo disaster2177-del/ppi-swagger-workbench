@@ -3,16 +3,8 @@ import { EventEmitter } from 'node:events';
 import config from '../config.js';
 import logger from '../logger.js';
 import { getAdapter, TEXT_ADAPTERS } from './adapters/index.js';
-
-const CONNECTION_NOISE = /ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ETIMEDOUT|EAI_AGAIN|Connection (error|timeout)|Failed to connect to seed broker|Connection closed/i;
-
-/** kafkajs logs every failed connection attempt; keep those for DEBUG=1 and let the retry loop report once. */
-const kafkaLogCreator = () => ({ level, log }) => {
-  const text = `kafkajs: ${log.message}`;
-  if (level <= logLevel.ERROR && !CONNECTION_NOISE.test(log.message)) logger.error(text);
-  else if (level === logLevel.WARN && !CONNECTION_NOISE.test(log.message)) logger.warn(text);
-  else logger.debug(text);
-};
+import { handleShapeList } from './shapeHandler.js';
+import { handleTacticalGraphics } from './topicControllers/TacticalGraphics.js';
 
 /**
  * Subscribes to the configured topics and feeds every message into the ingest
@@ -28,12 +20,7 @@ export class GeometryConsumer extends EventEmitter {
     this.status = { state: 'idle', brokers: config.kafka.brokers, topics: config.kafka.topics, error: null };
     this.stopped = false;
     this.consumer = null;
-  }
-
-  /** Used when the built-in simulator feeds the pipeline instead of Kafka. */
-  markSimulated(topics) {
-    this.status = { ...this.status, brokers: ['built-in simulator'], topics };
-    this.#setStatus('simulated');
+    this.ownShipCoord = { lat: 20.00, lon: 70.00 };
   }
 
   async start() {
@@ -49,7 +36,6 @@ export class GeometryConsumer extends EventEmitter {
       ssl: config.kafka.ssl,
       sasl: config.kafka.sasl,
       logLevel: logLevel.WARN,
-      logCreator: kafkaLogCreator,
       retry: { retries: 5 },
     });
 
@@ -63,7 +49,7 @@ export class GeometryConsumer extends EventEmitter {
       } catch (err) {
         logger.debug(`Could not create topics: ${err.message}`);
       } finally {
-        await admin.disconnect().catch(() => {});
+        await admin.disconnect().catch(() => { });
       }
     };
 
@@ -86,22 +72,14 @@ export class GeometryConsumer extends EventEmitter {
           await this.consumer.subscribe({ topic, fromBeginning: config.kafka.fromBeginning });
         }
         await this.consumer.run({ eachMessage: (payload) => this.#handle(payload) });
-        logger.info(`Kafka consumer running on [${[...this.topicAdapters.keys()].join(', ')}]${attempt ? ` (connected after ${attempt} failed attempts)` : ''}`);
+        logger.info(`Kafka consumer running on [${[...this.topicAdapters.keys()].join(', ')}]`);
         return;
       } catch (err) {
         attempt += 1;
         const delay = Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5));
         this.#setStatus('error', err.message);
-        // Say it clearly once, then only every 20th attempt (about every 10 minutes); the rest with DEBUG=1.
-        if (attempt === 1 || attempt % 20 === 0) {
-          logger.warn(
-            `Kafka is not reachable at ${config.kafka.brokers.join(', ')} (${err.message}). Retrying in the background; the PPI stays empty until it connects.\n` +
-              '    No Kafka on this machine? In server/.env set PPI_SIMULATOR=true (built-in demo feed) or KAFKA_ENABLED=false, then restart.',
-          );
-        } else {
-          logger.debug(`Kafka connection failed (${err.message}); retrying in ${delay / 1000}s`);
-        }
-        await this.consumer?.disconnect().catch(() => {});
+        logger.error(`Kafka connection failed (${err.message}); retrying in ${delay / 1000}s`);
+        await this.consumer?.disconnect().catch(() => { });
         await new Promise((r) => setTimeout(r, delay));
       }
     }
@@ -109,7 +87,7 @@ export class GeometryConsumer extends EventEmitter {
 
   async stop() {
     this.stopped = true;
-    await this.consumer?.disconnect().catch(() => {});
+    await this.consumer?.disconnect().catch(() => { });
     this.#setStatus('stopped');
   }
 
@@ -130,17 +108,211 @@ export class GeometryConsumer extends EventEmitter {
     try {
       value = JSON.parse(raw || 'null');
     } catch (err) {
-      // Pass through to the pipeline so it is counted and shown in the UI error log.
       this.pipeline.ingest(null, () => {
         throw new Error(`Invalid JSON: ${err.message}`);
       }, meta);
       return;
     }
-    this.pipeline.ingest(value, adapter, meta);
+    let topicRead = false;
+    if (topic === "GeometryType") {
+      console.log("plotting received");
+      topicRead = true;
+      const shapes = handleShapeList(value, topic, this.ownShipCoord);
+      if (shapes && shapes.length) {
+        this.pipeline.ingest(shapes, adapter, meta);
+
+      }
+
+    }
+
+    // this.pipeline.ingest(value, adapter, meta);
+    if (topic === "holdDataType") {
+      topicRead = true;
+      const ownShipData = formatOwnShip(value);
+      const ownShipPosition = ownShipData.geometry.position;
+      this.ownShipCoord = ownShipPosition;
+      this.pipeline.ingest(ownShipData, adapter, meta);
+    }
+
+    if (topic === "TrackType") {
+      topicRead = true;
+      const trackData = formatTracks(value);
+      this.pipeline.ingest(trackData, adapter, meta);
+    }
+
+    if (topic === "=GraphicType") {
+      topicRead = true;
+      console.log("=GraphicType received");
+      const formattedValue = handleTacticalGraphics(value, topic, this.ownShipCoord);
+      this.pipeline.ingest(formattedValue, adapter, meta);
+    }
+
+    if (!topicRead) {
+      topicRead = true;
+      this.pipeline.ingest(value, adapter, meta);
+    }
+
+
+  }
+
+
+  async #handlew({ topic, partition, message }) {
+    try {
+      const meta = {
+        topic,
+        partition,
+        offset: message.offset,
+        key: message.key?.toString(),
+      };
+      let value;
+      const raw = message.value?.toString() ?? '';
+      value = JSON.parse(raw || 'null');
+
+      const adapter = this.topicAdapters.get(topic);
+
+      if (TEXT_ADAPTERS.has(adapter)) {
+        this.pipeline.ingest(raw, adapter, meta);
+        return;
+      }
+      try {
+        value = JSON.parse(raw || 'null');
+      } catch (err) {
+        // Pass through to the pipeline so it is counted and shown in the UI error log.
+        this.pipeline.ingest(null, () => {
+          throw new Error(`Invalid JSON: ${err.message}`);
+        }, meta);
+        return;
+      }
+      this.pipeline.ingest(value, adapter, meta);
+      if (topic === "holdDataType") {
+        const ownShipData = formatOwnShip(value);
+        // this.pipeline.ingest(ownShipData, adapter, meta);
+      }
+
+      if (topic === "TrackType") {
+        const trackData = formatTracks(value);
+        // this.pipeline.ingest(trackData, adapter, meta);
+      }
+
+    } catch (error) {
+      console.log("error")
+    }
+
+
+
   }
 
   #setStatus(state, error = null) {
     this.status = { ...this.status, state, error, since: Date.now() };
     this.emit('status', this.status);
   }
+}
+
+
+const formatOwnShip = (topicValue) => {
+
+  const value = {
+    id: "OWNSHIP",
+    kind: "OWNSHIP",
+    source: "KAFKA",
+    identity: "FRIEND",
+    label: "OWN SHIP",
+    timestamp: topicValue.header.timeStamp,
+    //  receivedAt:topicValue.sasInfo.lastUpdateTime,
+    geometry: {
+      position: {
+        lat: topicValue.osMotionDataInfo.latitude,
+        lon: topicValue.osMotionDataInfo.longitude,
+      },
+    },
+    properties: {
+      heading: topicValue.osMotionDataInfo.courseOverGround,
+      course: topicValue.osMotionDataInfo.courseOverGround,
+      speed: topicValue.osMotionDataInfo.speedOverGround,
+    },
+  }
+
+  const returnVal = {};
+  return value
+}
+
+
+const categorySet = new Set([]);
+const systemTrackIds = new Set([]);
+const tractStatus = new Set([]);
+
+
+
+
+const formatTracks = (topicValue) => {
+
+
+  const domain = topicValue.category.split("_");
+
+  const category = domain[2];
+
+  // console.log(topicValue.category);
+  tractStatus.add(topicValue.status);
+  if (topicValue.category) {
+    // console.log("category");
+    const categoryVal = domain[2];
+
+    categorySet.add(categoryVal);
+
+    if (categoryVal === "AIR") {
+      if (topicValue.systemTrackId == "15041") {
+        // console.log("air")
+
+      }
+    }
+
+  }
+
+  const existingType = ["AIR", "SURFACE", "SUB"];
+
+  systemTrackIds.add(topicValue.systemTrackId);
+
+  if (!existingType.includes(category)) {
+    if (topicValue.systemTrackId !== 111) {
+      // console.log(category);
+
+    }
+  }
+
+  let action = "UPSERT";
+
+  const topicStatus = topicValue.status.split("_")[1];
+
+  if (topicStatus === "DROP") {
+    action = "DELETE"
+  }
+
+  const value = {
+    id: topicValue.systemTrackId,
+    kind: "TRACK",
+    action: action,
+    source: topicValue.commonInfo.nameSource,
+    identity: topicValue.commonInfo.hostility,
+    label: topicValue.systemTrackId,
+    timestamp: topicValue.header.timeStamp,
+    receivedAt: topicValue.sasInfo.lastUpdateTime,
+    ttlSec: 180,
+    geometry: {
+      position: {
+        lat: topicValue.sasInfo.latitude,
+        lon: topicValue.sasInfo.longitude,
+      },
+    },
+    properties: {
+      course: topicValue.sasInfo.course,
+      speed: topicValue.sasInfo.speed,
+      domain: existingType.includes(domain[2]) ? domain[2] : "SURFACE",
+      platform: topicValue.commonInfo.name,
+      altitude: topicValue.sasInfo.heightDepth,
+      quality: 0,
+    },
+  }
+
+  const returnVal = {};
+  return value
 }

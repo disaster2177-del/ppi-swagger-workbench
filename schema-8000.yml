@@ -1,0 +1,51 @@
+openapi: 3.0.3
+info:
+  title: User API
+  version: 1.0.0
+  description: Accounts, roles and status for platform users.
+servers:
+  - url: https://localhost:8000
+paths:
+  /v1/ship-test/{shipName}/weapon-test/{weaponId}:
+    get:
+      tags: [Users]
+      summary: List users
+      operationId: listUsers
+      parameters:
+        - name: shipName
+          in: path
+          required: true
+          schema: {
+            type: string
+           }
+        - name: weaponId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Users }
+
+components:
+  schemas:
+    UserStatus:
+      type: string
+      enum: [active, inactive, pending]
+    NewUser:
+      type: object
+      required: [email, name, status]
+      properties:
+        name: { type: string, minLength: 2, example: Asha Rao }
+        email: { type: string, format: email }
+        status: { $ref: '#/components/schemas/UserStatus' }
+        role: { type: string, enum: [admin, editor, viewer], default: viewer }
+        age: { type: integer, minimum: 13, maximum: 120 }
+        newsletter: { type: boolean, default: false }
+        address:
+          type: object
+          properties:
+            street: { type: string }
+            city: { type: string }
+            country: { type: string, enum: [IN, US, GB] }
+        skills:
+          type: array
+          items: { type: string }

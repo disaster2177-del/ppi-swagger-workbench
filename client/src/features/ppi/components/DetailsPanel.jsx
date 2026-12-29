@@ -73,8 +73,8 @@ export default function DetailsPanel({ obj, reference, now, onCenter, onRemove }
 
       <div className="btn-row">
         {l && <button onClick={() => onCenter(l)}>Centre scope</button>}
-        {obj.kind !== 'OWNSHIP' && <button onClick={() => onRemove(obj.id)}>Drop from picture</button>}
-        <button onClick={loadHistory}>History</button>
+        {/* {obj.kind !== 'OWNSHIP' && <button onClick={() => onRemove(obj.id)}>Drop from picture</button>} */}
+        {/* <button onClick={loadHistory}>History</button> */}
         <button onClick={() => setShowRaw((v) => !v)}>{showRaw ? 'Hide' : 'Raw'} JSON</button>
       </div>
 

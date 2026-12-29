@@ -190,9 +190,9 @@ export default function SettingsPage({ wb, exampleEndpointPath, exampleServers =
             </div>
 
             <div className="form-grid">
-              {/* <Field id="set-env-name" label="Environment name" error={err(`environments.${envIndex}.name`)}>
+              <Field id="set-env-name" label="Environment name" error={err(`environments.${envIndex}.name`)}>
                 <TextInput id="set-env-name" value={env.name} maxLength={60} onChange={(e) => set(`environments.${envIndex}.name`, e.target.value)} />
-              </Field> */}
+              </Field>
               <Field id="set-base-url" label="Base URL" error={err(`environments.${envIndex}.baseUrl`)} help="Leave empty to use the server named in each YAML file.">
                 <TextInput
                   id="set-base-url"
@@ -202,9 +202,9 @@ export default function SettingsPage({ wb, exampleEndpointPath, exampleServers =
                   onChange={(e) => set(`environments.${envIndex}.baseUrl`, e.target.value)}
                 />
               </Field>
-              {/* <Field id="set-base-path" label="Base Path / Route" error={err(`environments.${envIndex}.basePath`)} help="Added between the Base URL and every endpoint.">
+              <Field id="set-base-path" label="Base Path / Route" error={err(`environments.${envIndex}.basePath`)} help="Added between the Base URL and every endpoint.">
                 <TextInput id="set-base-path" value={env.basePath} placeholder="/api/v1" spellCheck={false} onChange={(e) => set(`environments.${envIndex}.basePath`, e.target.value)} />
-              </Field> */}
+              </Field>
             </div>
             {/* <div className="url-example">
               <span className="eyebrow">Example request URL</span>

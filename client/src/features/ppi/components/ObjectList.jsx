@@ -48,9 +48,10 @@ export default function ObjectList({ objects, reference, selectedId, onSelect, n
         <table>
           <thead>
             <tr>
-              {th('label', 'Label')}
+              {th('label', 'Track Id')}
               {th('kind', 'Kind')}
-              {th('identity', 'Ident')}
+               {th('kind', 'category')}
+              {th('identity', 'Type')}
               {th('range', 'Brg / Rng')}
               <th>Crs / Spd</th>
               {th('age', 'Age')}
@@ -67,6 +68,7 @@ export default function ObjectList({ objects, reference, selectedId, onSelect, n
                     {o.label}
                   </td>
                   <td>{o.kind}</td>
+                  <td>{o?.properties?.domain||"-"}</td>
                   <td>{o.identity}</td>
                   <td className="mono">{rb ? `${formatBearing(rb.bearing)} ${rb.range.toFixed(1)}` : '—'}</td>
                   <td className="mono">

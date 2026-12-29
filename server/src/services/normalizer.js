@@ -125,7 +125,7 @@ function rangeNm(obj, field) {
  * Accepts { lat, lon } / { latitude, longitude } / [lon, lat] (GeoJSON order)
  * or { range, bearing } (+ rangeKm / rangeM / rangeYd variants).
  */
-function normalisePosition(p, field = 'position') {
+export function normalisePosition(p, field = 'position') {
   if (p === undefined || p === null) throw new ValidationError(`"${field}" is required`);
 
   if (Array.isArray(p)) {
@@ -187,7 +187,7 @@ function fromGeoJson(g, requestedKind) {
   }
 }
 
-function normaliseKind(kind) {
+export function normaliseKind(kind) {
   if (!kind) return undefined;
   const key = String(kind).trim().toUpperCase().replace(/[\s-]+/g, '_');
   const resolved = KIND_ALIASES[key] ?? key;
@@ -195,7 +195,7 @@ function normaliseKind(kind) {
   return resolved;
 }
 
-function normaliseIdentity(identity) {
+export function normaliseIdentity(identity) {
   if (!identity) return 'UNKNOWN';
   const key = String(identity).trim().toUpperCase().replace(/[\s-]+/g, '_');
   return IDENTITY_ALIASES[key] ?? 'UNKNOWN';
@@ -216,7 +216,7 @@ function normaliseTimestamp(ts, fallback) {
 /**
  * Validate and normalise the geometry block for a given kind.
  */
-function normaliseGeometry(kind, g = {}) {
+export function normaliseGeometry(kind, g = {}) {
   switch (kind) {
     case 'OWNSHIP': {
       const position = normalisePosition(g.position ?? g.center ?? g, 'geometry.position');
@@ -240,7 +240,7 @@ function normaliseGeometry(kind, g = {}) {
       if (radius <= 0) throw new ValidationError('"geometry.radius" must be > 0');
       return {
         center: g.center ? normalisePosition(g.center, 'geometry.center') : { ...OWNSHIP_ORIGIN },
-        radius,
+        radius:radius
       };
     }
 
@@ -333,9 +333,12 @@ export function normaliseMessage(raw, meta = {}) {
     topic: meta.topic ?? null,
     timestamp,
     receivedAt: now,
+    originalValue:raw.originalValue
   };
 
-  if (action === 'DELETE') return { ...base, kind: kind ?? null };
+  if (action === 'DELETE') {
+    return { ...base, kind: kind ?? null };
+  }
 
   let rawGeometry = msg.geometry ?? {};
   if (typeof rawGeometry.type === 'string' && 'coordinates' in rawGeometry) {
@@ -350,6 +353,7 @@ export function normaliseMessage(raw, meta = {}) {
     ...base,
     kind,
     identity: normaliseIdentity(msg.identity ?? msg.classification ?? msg.affiliation),
+    labelDetail:msg.labelDetail,
     label: msg.label !== undefined ? String(msg.label) : String(id),
     ttlSec: ttl === undefined || ttl === null ? null : requireNum(ttl, 'ttlSec'),
     style: normaliseStyle(msg.style),

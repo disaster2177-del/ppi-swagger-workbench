@@ -10,7 +10,8 @@
   ],
   "scripts": {
     "dev": "node scripts/check-install.mjs server shared client && npm --workspace server run dev",
-    "dev:vite": "npm --workspace client run dev",
+    "dev:client": "npm --workspace client run dev",
+    "dev:server": "npm --workspace server run dev",
     "build": "node scripts/check-install.mjs client && npm --workspace client run build",
     "build:demo": "node scripts/check-install.mjs client && npm --workspace client run build:demo",
     "start": "node scripts/check-install.mjs server shared && npm --workspace server start",

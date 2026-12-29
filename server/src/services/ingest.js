@@ -46,6 +46,7 @@ export class IngestPipeline {
       return result;
     }
 
+
     const now = Date.now();
     for (const raw of items) {
       this.stats.received += 1;
@@ -54,17 +55,19 @@ export class IngestPipeline {
       this.stats.byTopic[topic] = (this.stats.byTopic[topic] ?? 0) + 1;
       this.stats.lastMessageAt = now;
 
+      
       try {
         const msg = normaliseMessage(raw, { topic, now });
-        const outcome = this.store.apply(msg);
+        const outcome = this.store.apply(msg,raw);
         if (outcome === 'ignored') {
           this.stats.ignored += 1;
           continue;
         }
         this.stats.accepted += 1;
         result.accepted += 1;
-        this.persistence?.recordEvent(msg);
+        this.persistence?.recordEvent(msg,raw);
       } catch (err) {
+       logger.error('Unexpected ingest error:', err);
         if (!(err instanceof ValidationError)) logger.error('Unexpected ingest error:', err);
         this.#reject(meta, err.message, raw, result);
       }

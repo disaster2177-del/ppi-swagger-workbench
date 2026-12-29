@@ -11,12 +11,12 @@ import useNow from './hooks/useNow.js';
 const DEFAULT_SETTINGS = {
   rangeNm: 24,
   orientation: 'NORTH_UP',
-  showSweep: true,
+  showSweep: false,
   showLabels: true,
   showTrails: true,
   showLeaders: true,
   leaderMinutes: 6,
-  engine: 'classic', // 'classic' (RadarScope) | 'turf' (TurfRadarScope)
+  engine: 'turf', // 'classic' (RadarScope) | 'turf' (TurfRadarScope)
 };
 
 function loadSettings() {

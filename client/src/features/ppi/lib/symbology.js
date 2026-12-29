@@ -48,7 +48,7 @@ export const isDashedIdentity = (identity) =>
 /**
  * SVG path of the symbol frame centred at 0,0 with half-size s.
  */
-export function framePath(identity, s, air = false) {
+export function framePath(identity, s, air = false, category) {
   switch (identity) {
     case 'FRIEND':
     case 'ASSUMED_FRIEND':
@@ -66,7 +66,29 @@ export function framePath(identity, s, air = false) {
       // quatrefoil
       const r = s * 0.45;
       const c = s * 0.55;
-      if (air) return `M${-c - r},${r * 0.2} A${r},${r} 0 0 1 ${-c + r * 0.3},${-c + r * 0.1} A${r},${r} 0 0 1 ${c - r * 0.3},${-c + r * 0.1} A${r},${r} 0 0 1 ${c + r},${r * 0.2}`;
+      const sizeFactor = 0.60;
+      // M${-c - r},${r * 0.2} A${r},${r} 0 0 1 ${-c + r * 0.3},${-c + r * 0.1} A${r},${r} 0 0 1 ${c - r * 0.3},${-c + r * 0.1} A${r},${r} 0 0 1 ${c + r},${r * 0.2}
+      if (air) return `
+        M-5.5 7.75
+        c-${11 - (s * sizeFactor)},0-${10 - (s * sizeFactor)}-${18 - (s * sizeFactor)},0-${18 - (s * sizeFactor)},
+        0-${10 - (s * sizeFactor)},${14 - (s * sizeFactor)}-${10 - (s * sizeFactor)},${14 - (s * sizeFactor)},0,
+        ${10 - (s * sizeFactor)},0,${11 - (s * sizeFactor)},${18 - (s * sizeFactor)},0,${18 - (s * sizeFactor)}
+      `;
+      if (category === "SUB") {
+        return `
+        M-5.5 -7.25
+        c-${11 - (s * sizeFactor)},0-${10 - (s * sizeFactor)},${18 - (s * sizeFactor)},0,${18 - (s * sizeFactor)},0,${10 - (s * sizeFactor)},${14 - (s * sizeFactor)},${10 - (s * sizeFactor)},${14 - (s * sizeFactor)},0,${10 - (s * sizeFactor)},0,${11 - (s * sizeFactor)}-${18 - (s * sizeFactor)},0-${18 - (s * sizeFactor)}
+        `
+      }
+      // return (
+      //   `
+
+      //   M${-c},${r * 0.2}
+      //   c-${11-(s*0.2)},0-${10-(s*0.2)}-${18-(s*0.2)},0-${18-(s*0.2)},
+      //   0-${10-(s*0.2)},${14-(s*0.2)}-${10-(s*0.2)},${14-(s*0.2)},0,
+      //   ${10-(s*0.2)},0,${11-(s*0.2)},${18-(s*0.2)},0,${18-(s*0.2)}
+      //   `
+      // )
       return [
         `M${-c},${-c + r * 0.2}`,
         `A${r},${r} 0 0 1 ${c},${-c + r * 0.2}`,
@@ -77,3 +99,13 @@ export function framePath(identity, s, air = false) {
     }
   }
 }
+
+
+/*
+
+<path id="fill" d="
+m9,28.75c-11,0-10-18,0-18,0-10,14-10,14,0,10,0,11,18,0,18
+
+" style="fill: #ffff80;"/>
+
+*/

@@ -1,31 +1,26 @@
 {
-  "name": "@workbench/server",
+  "name": "naval-geometry-server",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js --dev-ui",
+    "dev": "node --watch src/index.js",
     "simulate": "node scripts/simulator.js",
     "test": "node --test test/*.test.js",
     "samples": "node scripts/publish-samples.js",
-    "generate-samples": "node scripts/generate-samples.js",
-    "build": "npm --prefix .. run build",
-    "dev:api": "node --watch src/index.js"
+    "generate-samples": "node scripts/generate-samples.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=18"
   },
   "dependencies": {
-    "@workbench/shared": "*",
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
     "express": "^5.2.1",
     "kafkajs": "^2.2.4",
     "mongoose": "^9.10.3",
-    "multer": "^2.0.2",
     "socket.io": "^4.8.4"
-  },
-  "description": "Express API: PPI live picture (Kafka, Socket.IO, MongoDB) and the OpenAPI workbench (projects, YAML files, endpoints, settings, request proxy)"
+  }
 }

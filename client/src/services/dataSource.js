@@ -12,7 +12,7 @@ const BROWSER_ONLY = import.meta.env?.VITE_DEMO === 'true';
 
 export async function resolveDataSource() {
   const workspace = createWorkspace();
-  const backend = BROWSER_ONLY ? createBrowserBackend() : createServerBackend();
+  const backend = createBrowserBackend()
   return {
     ...workspace,
     ...backend,

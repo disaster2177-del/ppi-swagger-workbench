@@ -1,10 +1,4 @@
-/**
- * Send a built request straight from the browser: DevTools → Network shows
- * the real request (GET /users, PUT /users/42, ...). Same result shape as the
- * server's /execute so the response viewer does not care which path was used.
- * Cookies of this app are not sent (credentials: 'omit'), which also keeps
- * the CORS requirements on the target API as simple as possible.
- */
+
 import { MESSAGES } from '@workbench/shared/openapi';
 import { ApiError } from './errors.js';
 
@@ -16,7 +10,7 @@ export async function executeInBrowser(req, { timeoutMs = 30000, files = {}, sig
   const timer = setTimeout(() => controller.abort('timeout'), timeoutMs);
   signal?.addEventListener('abort', () => controller.abort('cancelled'));
 
-  const headers = { ...req.headers };
+  const headers = { ...req.headers,"Content-Type":"application/json" };
   delete headers.Cookie; // browsers refuse to set Cookie from script
   let body;
   if (req.body?.kind === 'json') body = JSON.stringify(req.body.json);
@@ -26,13 +20,25 @@ export async function executeInBrowser(req, { timeoutMs = 30000, files = {}, sig
     body = new FormData();
     for (const [k, v] of req.body.fields) body.append(k, v instanceof Blob ? v : typeof v === 'object' ? JSON.stringify(v) : String(v));
     for (const [k, f] of Object.entries(files)) body.append(k, f);
-    delete headers['Content-Type'];
+    // delete headers['Content-Type'];
   }
 
   const started = performance.now();
   let res;
   try {
-    res = await fetch(req.url, { method: req.method, headers, body, signal: controller.signal, credentials: 'omit' });
+    const reqHeaders = {...headers,"Content-Type":"application/json"};
+
+    console.log(reqHeaders);
+    const reqUrl = "http://172.16.52.109:3001"
+    // res = await fetch(req.url, { method: "GET", headers:reqHeaders,mode:"no-cors", body, signal: controller.signal, credentials: 'omit' });
+     res = await fetch(req.url, { method: req.method, headers:reqHeaders, body, signal: controller.signal });
+      // res = await fetch(reqUrl,{
+      //   method:"GET",
+      //   headers:{
+      //     "Content-Type":"application/json"
+      //   }
+      // })
+    // console.log(res2);
   } catch (err) {
     clearTimeout(timer);
     if (controller.signal.aborted) {

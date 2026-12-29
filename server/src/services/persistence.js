@@ -24,7 +24,7 @@ export class Persistence {
     return docs.map(({ _id, updatedAt, ...rest }) => ({ id: _id, ...rest }));
   }
 
-  recordEvent(msg) {
+  recordEvent(msg,originalValue) {
     if (!config.mongo.persistHistory) return;
     if (this.eventBuffer.length >= MAX_EVENT_BUFFER) this.eventBuffer.shift();
     this.eventBuffer.push({
@@ -33,10 +33,12 @@ export class Persistence {
       kind: msg.kind,
       source: msg.source,
       topic: msg.topic,
+      labelDetail:msg?.labelDetail||{},
       identity: msg.identity,
       timestamp: msg.timestamp,
       geometry: msg.geometry,
       properties: msg.properties,
+      originalValue:originalValue||{},
     });
   }
 

@@ -11,7 +11,7 @@ import { EventEmitter } from 'node:events';
  *   "flush" ({ upserts: object[], deletes: string[] })
  */
 export class GeometryStore extends EventEmitter {
-  constructor({ defaultTtlSec = 120, trackHistoryLength = 30 } = {}) {
+  constructor({ defaultTtlSec = 180, trackHistoryLength = 30 } = {}) {
     super();
     this.defaultTtlSec = defaultTtlSec;
     this.trackHistoryLength = trackHistoryLength;
@@ -31,7 +31,7 @@ export class GeometryStore extends EventEmitter {
    * Apply a canonical message.
    * @returns {'upserted'|'deleted'|'ignored'}
    */
-  apply(msg) {
+  apply(msg,originalValue) {
     const existing = this.objects.get(msg.id);
 
     if (msg.action === 'DELETE') {
@@ -41,12 +41,15 @@ export class GeometryStore extends EventEmitter {
     }
 
     // Drop out-of-order updates (Kafka only guarantees order per partition).
-    if (existing && msg.timestamp < existing.timestamp) return 'ignored';
+    // if (existing && msg.timestamp < existing.timestamp) return 'ignored';
 
     const obj = { ...msg };
     delete obj.action;
 
     if (obj.kind === 'TRACK') {
+      if(msg.action==="DELETE"){
+        console.log("delete")
+      }
       const trail = existing?.kind === 'TRACK' ? [...(existing.trail ?? [])] : [];
       if (existing?.kind === 'TRACK' && !samePosition(existing.geometry.position, obj.geometry.position)) {
         trail.push({ position: existing.geometry.position, timestamp: existing.timestamp });
@@ -121,7 +124,8 @@ export class GeometryStore extends EventEmitter {
     if (obj.kind === 'OWNSHIP' && obj.ttlSec == null) return false;
     const ttl = obj.ttlSec ?? this.defaultTtlSec;
     if (!ttl) return false;
-    return now - obj.receivedAt > ttl * 1000;
+    // return now - obj.receivedAt > ttl * 1000;
+    return false
   }
 }
 
