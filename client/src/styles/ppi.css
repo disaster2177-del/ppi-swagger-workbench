@@ -198,10 +198,11 @@
   dominant-baseline: central;
 }
 
-/* Default place, turned around the centre of the text. */
-.obj-label.turned {
+/* Turned around the centre of the text. */
+.obj-label-group {
   transform-box: fill-box;
   transform-origin: center;
+  pointer-events: none;
 }
 
 .selection {

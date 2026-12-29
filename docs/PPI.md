@@ -154,7 +154,7 @@ docker exec -it kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-serve
 > {"id":"ZONE-1","kind":"POLYGON","label":"BOX A","identity":"NEUTRAL","ttlSec":0,"geometry":{"points":[{"range":5,"bearing":10},{"range":8,"bearing":40},{"range":4,"bearing":70}]}}
 ```
 
-### Label position and orientation (optional)
+### Label position, orientation and style (optional)
 
 By default each kind has its own label place (next to a symbol, at the first point of a line or polygon,
 on the edge of a circle, ellipse or sector). `labelDetail` overrides it, for every kind except `OWNSHIP`,
@@ -166,19 +166,27 @@ which has no label:
   "geometry": { "points": [ ... ] },
   "labelDetail": {
     "position": { "lat": 36.62, "lon": 15.31 }, // centre of the label text
-    "orientation": 30                           // degrees clockwise around that centre, 0 = horizontal
+    "orientation": 30,                          // degrees clockwise around that centre, 0 = horizontal
+    "style": {
+      "color": "#ffffff",                       // default: the object's colour
+      "background": "#b71c1c",                  // box behind the text, default: none
+      "fontSize": 14,                           // px, 6 to 72, default 11
+      "bold": true, "italic": false, "opacity": 0.9
+    }
   }
 }
 ```
 
-- Both fields are optional. Only `position`: horizontal text centred there. Only `orientation`: the default
+- Every field is optional, for each message. Whatever is left out keeps the default.
+- Colours are CSS colours, or 32-bit ARGB numbers (`4294940672` = `0xFFFF9800`). Style values that can't be used
+  are ignored. Only `position`: horizontal text centred there. Only `orientation`: the default
   place, turned around the centre of the text.
 - `position` can also be `[lon, lat]` or `{ "range", "bearing" }` from own ship.
 - To write along a line with bearing *b*, use `orientation = b - 90`.
 - In head-up mode a label with an orientation turns with the picture, so it stays aligned with its shape.
 - If `labelDetail` is invalid, the object is still drawn with the default label, and its details panel shows the error.
 - GeoJSON: put `labelDetail` in the feature's `properties`.
-- `GeometryType` topic: put `position` and `orientation` in the matching `labelList` entry (next to `text`), or in
+- `GeometryType` topic: put `position`, `orientation` and `style` in the matching `labelList` entry (next to `text`), or in
   `shape.labelDetail`. The position can be `{ lat, lon }` or a `{ coordSys, rngXLatDr, brgYLongCr }` object.
   `TrackType` and `=GraphicType` messages take a top-level `labelDetail`.
 

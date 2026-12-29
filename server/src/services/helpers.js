@@ -39,21 +39,24 @@ export function geographicToLatLong(rngXLatDrNm, brgYLongCrNm, ownShipCoord) {
 }
 
 /**
- * Label placement of a feed message -> labelDetail for the normaliser, or undefined.
- * The position may be { lat, lon } or the feed's own coordinate object
- * { coordSys, rngXLatDr, brgYLongCr } (GEOGRAPHIC, or CART_BOW relative to own ship).
+ * Feed coordinate { coordSys, rngXLatDr, brgYLongCr } -> { lat, lon }.
+ * COORD_SYS_GEOGRAPHIC is already lat/lon; anything else is relative to own ship.
+ */
+export function feedPointToLatLon(point, ownShipCoord) {
+    if (String(point.coordSys).endsWith("GEOGRAPHIC")) return { lat: point.rngXLatDr, lon: point.brgYLongCr };
+    return geographicToLatLong(point.rngXLatDr, point.brgYLongCr, ownShipCoord);
+}
+
+/**
+ * Label details of a feed message -> labelDetail for the normaliser, or undefined.
+ * The position may be { lat, lon } or the feed's own coordinate object.
  */
 export function toLabelDetail(raw, ownShipCoord) {
     if (!raw || typeof raw !== 'object') return undefined;
-    const { position, orientation } = raw;
-    if (position?.coordSys === undefined) return { position, orientation };
-
-    const coordSystem = String(position.coordSys).split("COORD_SYS_").at(-1);
-    if (coordSystem === "GEOGRAPHIC") {
-        return { position: { lat: position.rngXLatDr, lon: position.brgYLongCr }, orientation };
-    }
-    if (coordSystem === "CART_BOW") {
-        return { position: geographicToLatLong(position.rngXLatDr, position.brgYLongCr, ownShipCoord), orientation };
-    }
-    return { orientation };
+    const { position, orientation, style } = raw;
+    return {
+        position: position?.coordSys === undefined ? position : feedPointToLatLon(position, ownShipCoord),
+        orientation,
+        style,
+    };
 }

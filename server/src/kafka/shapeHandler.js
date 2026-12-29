@@ -1,5 +1,5 @@
 import * as turf from '@turf/turf';
-import { geographicToLatLong, toLabelDetail } from '../services/helpers.js';
+import { feedPointToLatLon, geographicToLatLong, toLabelDetail } from '../services/helpers.js';
 
 export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
 
@@ -177,7 +177,7 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
                 if (shapeType === "SECTOR") {
                     const rawCoord = shapeItem.shape.info.value?.["Common.ShapeSector"];
 
-                    const centerCoord = geographicToLatLong(rawCoord.center.rngXLatDr, rawCoord.center.brgYLongCr, ownShipPosition);
+                    const centerCoord = feedPointToLatLon(rawCoord.center, ownShipPosition);
 
 
                     const radiusNm = rawCoord.radius / 1852;

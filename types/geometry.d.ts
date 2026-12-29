@@ -296,13 +296,27 @@ export interface GeometryStyle {
 // Canonical objects (server -> UI)
 // =====================================================================
 
+export interface LabelStyle {
+  /** CSS colour; defaults to the object's colour. Input also accepts a 32-bit ARGB number. */
+  color?: string;
+  /** CSS colour of a box behind the text; none by default. Input also accepts a 32-bit ARGB number. */
+  background?: string;
+  /** px, 6..72, default 11 */
+  fontSize?: number;
+  bold?: boolean;
+  italic?: boolean;
+  /** 0..1 */
+  opacity?: number;
+}
+
 /** Where and how the label is drawn, after normalisation. */
 export interface LabelDetail {
   /** Centre of the label text */
   position?: Position;
   /** Degrees clockwise around the label centre, 0 = horizontal, [0, 360) */
   orientation?: number;
-  /** Set instead when the published labelDetail was invalid; the default placement is used. */
+  style?: LabelStyle;
+  /** Set when the published position or orientation was invalid; the default placement is used. */
   error?: string;
 }
 
@@ -374,8 +388,12 @@ interface InputBase<K extends GeometryKind | GeometryKindAlias> {
   source?: string;
   identity?: Identity | IdentityAlias;
   label?: string;
-  /** Optional label placement. Leave out either field, or all of it, for the default. */
-  labelDetail?: { position?: PositionInput; orientation?: number };
+  /** Optional label placement and look. Leave out any field, or all of it, for the default. */
+  labelDetail?: {
+    position?: PositionInput;
+    orientation?: number;
+    style?: Omit<LabelStyle, 'color' | 'background'> & { color?: string | number; background?: string | number };
+  };
   /** ISO 8601 string, epoch ms, or epoch seconds. Defaults to receive time. */
   timestamp?: string | number;
   ttlSec?: number;

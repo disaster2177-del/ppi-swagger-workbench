@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import useElementSize from '../hooks/useElementSize.js';
 import {
   arcPoints,
@@ -351,41 +351,60 @@ export function SelectionBox({ x, y, s = 14 }) {
   );
 }
 
-export function Label({ x, y, children, color }) {
-  return (
-    <text x={x} y={y} className="obj-label" fill={color}>
-      {children}
-    </text>
-  );
-}
+const BACKGROUND_PADDING = 3;
+const validColor = (c) => (c && CSS.supports('color', c) ? c : undefined);
 
 /**
  * An object's label. Without labelDetail it is drawn at the default place (x, y) of its kind.
  * With labelDetail.position, `at` (that position on screen) is the centre of the text.
  * labelDetail.orientation turns the text clockwise around its own centre; it is relative to
  * true north like the picture, so in head-up it turns along with the scope.
+ * labelDetail.style overrides the default look; `color` is the object's own colour.
  */
 export function ObjectLabel({ obj, x, y, at, rotation, color, children }) {
-  const orientation = obj.labelDetail?.orientation;
+  const { orientation, style = {} } = obj.labelDetail ?? {};
   const angle = orientation === undefined ? 0 : orientation - rotation;
-  if (at) {
-    return (
-      <text x={at.x} y={at.y} className="obj-label centred" fill={color} transform={angle ? `rotate(${angle} ${at.x} ${at.y})` : undefined}>
+  const background = validColor(style.background);
+  const textRef = useRef(null);
+  const [box, setBox] = useState(null);
+  const pos = at ?? { x, y };
+
+  // The background follows the measured text; the box is relative to the text position.
+  useLayoutEffect(() => {
+    if (!background || !textRef.current) return;
+    const b = textRef.current.getBBox();
+    const next = { dx: b.x - pos.x, dy: b.y - pos.y, w: b.width, h: b.height };
+    setBox((prev) => (prev && Object.keys(next).every((k) => Math.abs(prev[k] - next[k]) < 0.1) ? prev : next));
+  });
+
+  return (
+    <g className="obj-label-group" opacity={style.opacity} style={angle ? { transform: `rotate(${angle}deg)` } : undefined}>
+      {background && box && (
+        <rect
+          x={pos.x + box.dx - BACKGROUND_PADDING}
+          y={pos.y + box.dy - BACKGROUND_PADDING}
+          width={box.w + 2 * BACKGROUND_PADDING}
+          height={box.h + 2 * BACKGROUND_PADDING}
+          rx={2}
+          fill={background}
+        />
+      )}
+      <text
+        ref={textRef}
+        x={pos.x}
+        y={pos.y}
+        className={at ? 'obj-label centred' : 'obj-label'}
+        fill={validColor(style.color) ?? color}
+        style={{
+          fontSize: style.fontSize,
+          fontWeight: style.bold ? 700 : undefined,
+          fontStyle: style.italic ? 'italic' : undefined,
+          stroke: background ? 'none' : undefined, // the dark outline is only needed without a background
+        }}
+      >
         {children}
       </text>
-    );
-  }
-  if (!angle) {
-    return (
-      <Label x={x} y={y} color={color}>
-        {children}
-      </Label>
-    );
-  }
-  return (
-    <text x={x} y={y} className="obj-label turned" fill={color} style={{ transform: `rotate(${angle}deg)` }}>
-      {children}
-    </text>
+    </g>
   );
 }
 

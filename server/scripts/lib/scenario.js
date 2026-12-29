@@ -175,7 +175,7 @@ export function createScenario({ rate = 1, topics = {} } = {}) {
             ttlSec: 0,
             style: { color: '#ff9800', fill: '#ff9800', fillOpacity: 0.1 },
             restriction: 'No entry',
-            labelDetail: { position: { lat: mean('lat'), lon: mean('lon') }, orientation: 0 },
+            labelDetail: { position: { lat: mean('lat'), lon: mean('lon') }, orientation: 0, style: { color: '#ffffff', background: '#b35c00', fontSize: 12, bold: true } },
           },
         },
         {

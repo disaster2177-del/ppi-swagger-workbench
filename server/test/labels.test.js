@@ -86,3 +86,22 @@ test('GeometryType feed: every shape type works with and without a label placeme
     for (const e of out.slice(5)) assert.deepEqual([e.geometry.semiMajor, e.geometry.semiMinor, e.geometry.orientation], [2, 1, 30]);
   }
 });
+
+test('label style: usable values are kept, others fall back to the default', () => {
+  const style = { color: '#fff', background: 'rgba(0,0,0,.5)', fontSize: 14, bold: true, italic: false, opacity: 0.5 };
+  assert.deepEqual(label({ style }), { style });
+  assert.deepEqual(label({ style: { color: 4294940672, background: '4278190080' } }), { style: { color: '#ff9800ff', background: '#000000ff' } });
+  assert.deepEqual(label({ style: { fontSize: 500, opacity: 3 } }), { style: { fontSize: 72, opacity: 1 } });
+  assert.equal(label({ style: { color: -1, fontSize: 'big', bold: 'yes', opacity: null } }), undefined);
+  const bad = label({ position: { lat: 99, lon: 0 }, style: { bold: true } });
+  assert.deepEqual([typeof bad.error, bad.style], ['string', { bold: true }]);
+});
+
+test('feeds: label style is passed on, and lat/long centres are used as they are', () => {
+  const center = { coordSys: 'COORD_SYS_GEOGRAPHIC', rngXLatDr: 20.4, brgYLongCr: 70.4 };
+  const sector = { shape: { type: 'SHAPE_SECTOR', info: { value: { 'Common.ShapeSector': { center, radius: 1852, leftBearing: 0, rightBearing: 9 } } } }, aes: shape.aes };
+  const [s] = handleShapeList({ shapeList: [sector], labelList: [{ text: 'S', style: { bold: true } }] }, 'GeometryType', at).map((x) => normaliseMessage(x));
+  assert.deepEqual([s.geometry.center, s.labelDetail], [{ lat: 20.4, lon: 70.4 }, { style: { bold: true } }]);
+  const datum = handleTacticalGraphics({ graphicId: 1, masterType: 'TACG_MASTER_TYP_DATUM', info: { updateTime: 1, centerPoint: center } }, 't', at);
+  assert.deepEqual(datum.geometry.position, { lat: 20.4, lon: 70.4 });
+});

@@ -11,7 +11,7 @@
  *   topic:      string            Kafka topic it arrived on
  *   identity:   one of IDENTITIES
  *   label:      string            text drawn next to the symbol
- *   labelDetail: optional         { position, orientation }, see normaliseLabelDetail()
+ *   labelDetail: optional         { position, orientation, style }, see normaliseLabelDetail()
  *   timestamp:  number (epoch ms) sensor time
  *   receivedAt: number (epoch ms) server receive time
  *   ttlSec:     number | null     drop after this many seconds without update (0 = never)
@@ -290,15 +290,42 @@ export function normaliseGeometry(kind, g = {}) {
 
 const given = (v) => v !== undefined && v !== null && v !== '';
 
+/** CSS colour, or the feed's 32-bit ARGB number (4294940672 = 0xFFFF9800 = opaque orange). */
+function normaliseColor(value) {
+  if (typeof value === 'string' && value.trim() && !isNum(toNum(value))) return value.trim();
+  const n = toNum(value);
+  if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) return undefined;
+  const hex = n.toString(16).padStart(8, '0');
+  return `#${hex.slice(2)}${hex.slice(0, 2)}`; // ARGB -> CSS #RRGGBBAA
+}
+
+/** Label styling. Like normaliseStyle(), unusable values are left out so the default applies. */
+function normaliseLabelStyle(style) {
+  if (!style || typeof style !== 'object') return undefined;
+  const out = {};
+  for (const key of ['color', 'background']) {
+    const color = given(style[key]) ? normaliseColor(style[key]) : undefined;
+    if (color) out[key] = color;
+  }
+  const size = toNum(style.fontSize);
+  if (isNum(size) && size > 0) out.fontSize = Math.min(72, Math.max(6, size));
+  const opacity = toNum(style.opacity);
+  if (isNum(opacity)) out.opacity = Math.min(1, Math.max(0, opacity));
+  for (const key of ['bold', 'italic']) if (typeof style[key] === 'boolean') out[key] = style[key];
+  return Object.keys(out).length ? out : undefined;
+}
+
 /**
- * Optional placement of the label: { position: {lat, lon}, orientation }.
+ * Optional details of the label: { position: {lat, lon}, orientation, style }.
  *   position     centre of the label text; also accepted directly as { lat, lon, orientation }
  *   orientation  degrees clockwise around that centre, 0 = horizontal
- * Either may be left out; undefined means the default placement.
- * An invalid value never hides the object: it is drawn with the default label and `error` says why.
+ *   style        { color, background, fontSize, bold, italic, opacity }
+ * Each may be left out; undefined means the default.
+ * An invalid position or orientation never hides the object: it is drawn at the default place and `error` says why.
  */
 export function normaliseLabelDetail(detail) {
   if (!given(detail)) return undefined;
+  const style = normaliseLabelStyle(detail.style);
   try {
     if (typeof detail !== 'object' || Array.isArray(detail)) throw new ValidationError('"labelDetail" must be an object');
     const position = given(detail.position) ? detail.position : detail;
@@ -309,10 +336,11 @@ export function normaliseLabelDetail(detail) {
     const out = {};
     if (hasPosition) out.position = normalisePosition(position, 'labelDetail.position');
     if (given(detail.orientation)) out.orientation = norm360(requireNum(detail.orientation, 'labelDetail.orientation'));
+    if (style) out.style = style;
     return Object.keys(out).length ? out : undefined;
   } catch (err) {
     if (!(err instanceof ValidationError)) throw err;
-    return { error: err.message };
+    return { error: err.message, ...(style && { style }) };
   }
 }
 

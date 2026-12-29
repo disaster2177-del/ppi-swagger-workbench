@@ -1,4 +1,4 @@
-import { geographicToLatLong, toLabelDetail } from "../../services/helpers.js";
+import { feedPointToLatLon, toLabelDetail } from "../../services/helpers.js";
 
 export const handleTacticalGraphics = (topicValue, topicName, ownShipPosition) => {
 
@@ -8,11 +8,10 @@ export const handleTacticalGraphics = (topicValue, topicName, ownShipPosition) =
         
             const masterType = topicValue.masterType.split("TACG_MASTER_TYP_")[1];
             const centerPoint = topicValue.info.centerPoint;
-            const coordSystem = centerPoint.coordSys.split("COORD_SYS_")[1];
         
             if (masterType === "DATUM") {
                 geometryType = "POINT";
-                const calculatedPosition = geographicToLatLong(centerPoint.rngXLatDr, centerPoint.brgYLongCr, ownShipPosition);
+                const calculatedPosition = feedPointToLatLon(centerPoint, ownShipPosition);
                 geometry = {
                     position: calculatedPosition
                 }
