@@ -1,4 +1,4 @@
-import { geographicToLatLong } from "../../services/helpers.js";
+import { geographicToLatLong, toLabelDetail } from "../../services/helpers.js";
 
 export const handleTacticalGraphics = (topicValue, topicName, ownShipPosition) => {
 
@@ -28,6 +28,7 @@ export const handleTacticalGraphics = (topicValue, topicName, ownShipPosition) =
                 "kind": geometryType,
                 "identity": masterType,
                 "label": masterType,
+                "labelDetail": toLabelDetail(topicValue?.labelDetail, ownShipPosition),
                 "ttlSec": 0,
                 "style": {
                     "color": "#ff9800",

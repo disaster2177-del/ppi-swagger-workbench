@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import useElementSize from '../hooks/useElementSize.js';
 import { createView, formatBearing, formatLat, formatLon, formatRange, rangeBearingOf, toPath } from '../lib/geo.js';
-import { buildShape, createAeqd, zoneAlerts } from '../lib/turfGeo.js';
+import { buildShape, createAeqd, toLonLat, zoneAlerts } from '../lib/turfGeo.js';
 import { colorOf, framePath, identityColor, isDashedIdentity } from '../lib/symbology.js';
-import { BearingScale, Label, OwnShip, RangeRings, SelectionBox, Sweep, ringStep } from './RadarScope.jsx';
+import { BearingScale, ObjectLabel, OwnShip, RangeRings, SelectionBox, Sweep, ringStep } from './RadarScope.jsx';
 
 const LABEL_MARGIN = 30;
 const SYMBOL_SIZE = 8;
@@ -65,6 +65,8 @@ export default function TurfRadarScope({
       } else {
         localMap.set(o.id, { ring: s.ring.map(toLocal), labelAt: toLocal(s.labelAt) });
       }
+      const labelPos = toLonLat(o.labelDetail?.position, own);
+      if (labelPos) localMap.get(o.id).customLabelAt = toLocal(labelPos);
     }
     return { shapes: shapeMap, local: localMap, alerts: zoneAlerts(objects, shapeMap) };
   }, [objects, own, aeqd, settings.leaderMinutes, settings.rangeNm]);
@@ -157,6 +159,7 @@ export default function TurfRadarScope({
                 obj={o}
                 shape={local.get(o.id)}
                 project={P}
+                rotation={view.rotation}
                 settings={settings}
                 selected={o.id === selectedId}
                 alerted={alertedTracks.has(o.id)}
@@ -234,7 +237,7 @@ export default function TurfRadarScope({
 }
 
 /** Draws one object from its Turf-built shape (already in local NM). */
-function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,onMouseUp, now }) {
+function TurfShape({ obj, shape, project, rotation, settings, selected, alerted, onSelect,onMouseUp, now }) {
   const color = colorOf(obj);
   const stale = obj.ttlSec !== 0 && now - obj.receivedAt > 300_000;
   const common = {
@@ -245,6 +248,8 @@ function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,
     fillOpacity: obj.style?.fill ? (obj.style.fillOpacity ?? 0.15) : undefined,
     opacity: stale ? 0.45 : 1,
   };
+
+  const labelProps = { obj, at: shape.customLabelAt ? project(shape.customLabelAt) : null, rotation };
 
   if (obj.kind === 'TRACK' || obj.kind === 'POINT') {
     const p = project(shape.at);
@@ -282,9 +287,9 @@ function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,
         <circle cx={p.x} cy={p.y} r={SYMBOL_SIZE + 4} className="hit" />
         {selected && <SelectionBox x={p.x} y={p.y} />}
         {settings.showLabels && (
-          <Label x={p.x + SYMBOL_SIZE + 4} y={p.y - SYMBOL_SIZE} color={idColor}>
+          <ObjectLabel {...labelProps} x={p.x + SYMBOL_SIZE + 4} y={p.y - SYMBOL_SIZE} color={idColor}>
             {obj.label}
-          </Label>
+          </ObjectLabel>
         )}
       </g>
     );
@@ -305,9 +310,9 @@ function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,
         />
         <path d={d} className="hit-stroke" />
         {settings.showLabels && (
-          <Label x={labelPt.x + 6} y={labelPt.y - 4} color={color}>
+          <ObjectLabel {...labelProps} x={labelPt.x + 6} y={labelPt.y - 4} color={color}>
             {obj.label}
-          </Label>
+          </ObjectLabel>
         )}
       </g>
     );
@@ -321,9 +326,9 @@ function TurfShape({ obj, shape, project, settings, selected, alerted, onSelect,
       <path d={d} {...common} />
       <path d={d} className="hit-stroke" />
       {settings.showLabels && (
-        <Label x={at.x + 4} y={at.y - 4} color={color}>
+        <ObjectLabel {...labelProps} x={at.x + 4} y={at.y - 4} color={color}>
           {obj.label}
-        </Label>
+        </ObjectLabel>
       )}
     </g>
   );

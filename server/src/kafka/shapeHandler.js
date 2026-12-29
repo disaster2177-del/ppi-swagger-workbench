@@ -1,5 +1,5 @@
 import * as turf from '@turf/turf';
-import { geographicToLatLong } from '../services/helpers.js';
+import { geographicToLatLong, toLabelDetail } from '../services/helpers.js';
 
 export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
 
@@ -244,6 +244,7 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
                     "kind": shapeType,
                     "identity": "NEUTRAL",
                     "label": shapeItem?.shape?.label || shapeLabel || "",
+                    "labelDetail": toLabelDetail(shapeItem?.shape?.labelDetail ?? topicValue?.labelList?.[idx], ownShipPosition),
                     "ttlSec": 0,
                     "style": {
                         "color": "#ff9800",

@@ -145,3 +145,9 @@ Topic: `radar.geometry`. File: `10-invalid.jsonl`. These are rejected on purpose
 - **Clearing the picture.** Run `curl -X DELETE localhost:4000/api/geometries`.
 - **Regenerating these files.** Run `npm --prefix server run generate-samples`. The NMEA and AIS
   checksums are computed for you, so edit the generator rather than the sentences.
+
+## 11. Label position and orientation
+
+Topic: `radar.geometry`. File: `11-label-position.jsonl`. A polygon with its label in the centre, a line with
+its label turned along it, and a circle without `labelDetail` that keeps the default label. See
+[Label position and orientation](../../docs/PPI.md#label-position-and-orientation-optional).

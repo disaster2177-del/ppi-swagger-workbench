@@ -94,6 +94,13 @@ export default function DetailsPanel({ obj, reference, now, onCenter, onRemove }
       <h3>Geometry</h3>
       <KeyValues entries={Object.entries(obj.geometry)} />
 
+      {Object.keys(obj.labelDetail ?? {}).length > 0 && (
+        <>
+          <h3>Label</h3>
+          <KeyValues entries={Object.entries(obj.labelDetail)} />
+        </>
+      )}
+
       {Object.keys(obj.properties ?? {}).length > 0 && (
         <>
           <h3>Properties</h3>

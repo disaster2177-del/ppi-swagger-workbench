@@ -5,6 +5,7 @@ import logger from '../logger.js';
 import { parseJson } from '../services/healthParser.js';
 import { getAdapter, TEXT_ADAPTERS } from './adapters/index.js';
 import { handleShapeList } from './shapeHandler.js';
+import { toLabelDetail } from '../services/helpers.js';
 import { handleTacticalGraphics } from './topicControllers/TacticalGraphics.js';
 
 /**
@@ -143,7 +144,7 @@ export class GeometryConsumer extends EventEmitter {
 
     if (topic === "TrackType") {
       topicRead = true;
-      const trackData = formatTracks(value);
+      const trackData = formatTracks(value, this.ownShipCoord);
       this.pipeline.ingest(trackData, adapter, meta);
     }
 
@@ -262,7 +263,7 @@ const tractStatus = new Set([]);
 
 
 
-const formatTracks = (topicValue) => {
+const formatTracks = (topicValue, ownShipCoord) => {
 
 
   const domain = topicValue.category.split("_");
@@ -312,6 +313,7 @@ const formatTracks = (topicValue) => {
     source: topicValue.commonInfo.nameSource,
     identity: topicValue.commonInfo.hostility,
     label: topicValue.systemTrackId,
+    labelDetail: toLabelDetail(topicValue.labelDetail, ownShipCoord),
     timestamp: topicValue.header.timeStamp,
     receivedAt: topicValue.sasInfo.lastUpdateTime,
     ttlSec: 180,

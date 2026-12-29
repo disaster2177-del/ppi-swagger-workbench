@@ -12,6 +12,7 @@ const geometrySchema = new mongoose.Schema(
     topic: String,
     identity: { type: String, index: true },
     label: String,
+    labelDetail: { type: mongoose.Schema.Types.Mixed, default: undefined },
     timestamp: { type: Number, required: true },
     receivedAt: { type: Number, required: true },
     ttlSec: { type: Number, default: null },

@@ -11,6 +11,7 @@
  *   topic:      string            Kafka topic it arrived on
  *   identity:   one of IDENTITIES
  *   label:      string            text drawn next to the symbol
+ *   labelDetail: optional         { position, orientation }, see normaliseLabelDetail()
  *   timestamp:  number (epoch ms) sensor time
  *   receivedAt: number (epoch ms) server receive time
  *   ttlSec:     number | null     drop after this many seconds without update (0 = never)
@@ -287,6 +288,34 @@ export function normaliseGeometry(kind, g = {}) {
   }
 }
 
+const given = (v) => v !== undefined && v !== null && v !== '';
+
+/**
+ * Optional placement of the label: { position: {lat, lon}, orientation }.
+ *   position     centre of the label text; also accepted directly as { lat, lon, orientation }
+ *   orientation  degrees clockwise around that centre, 0 = horizontal
+ * Either may be left out; undefined means the default placement.
+ * An invalid value never hides the object: it is drawn with the default label and `error` says why.
+ */
+export function normaliseLabelDetail(detail) {
+  if (!given(detail)) return undefined;
+  try {
+    if (typeof detail !== 'object' || Array.isArray(detail)) throw new ValidationError('"labelDetail" must be an object');
+    const position = given(detail.position) ? detail.position : detail;
+    const hasPosition = Array.isArray(position)
+      ? position.length > 0
+      : typeof position !== 'object' ||
+        ['lat', 'latitude', 'lon', 'lng', 'long', 'longitude', 'range', 'rangeNm', 'rangeKm', 'rangeM', 'rangeYd', 'bearing', 'brg', 'azimuth'].some((k) => given(position[k]));
+    const out = {};
+    if (hasPosition) out.position = normalisePosition(position, 'labelDetail.position');
+    if (given(detail.orientation)) out.orientation = norm360(requireNum(detail.orientation, 'labelDetail.orientation'));
+    return Object.keys(out).length ? out : undefined;
+  } catch (err) {
+    if (!(err instanceof ValidationError)) throw err;
+    return { error: err.message };
+  }
+}
+
 function normaliseStyle(style) {
   if (!style || typeof style !== 'object') return {};
   const out = {};
@@ -353,7 +382,7 @@ export function normaliseMessage(raw, meta = {}) {
     ...base,
     kind,
     identity: normaliseIdentity(msg.identity ?? msg.classification ?? msg.affiliation),
-    labelDetail:msg.labelDetail,
+    labelDetail: normaliseLabelDetail(msg.labelDetail),
     label: msg.label !== undefined ? String(msg.label) : String(id),
     ttlSec: ttl === undefined || ttl === null ? null : requireNum(ttl, 'ttlSec'),
     style: normaliseStyle(msg.style),

@@ -91,7 +91,6 @@ function sectorRing(center, g) {
  */
 export function buildShape(obj, own, { leaderMinutes = 6, bearingLength = 50 } = {}) {
   const g = obj.geometry;
-  const labelDetail = obj?.labelDetail||{};
   switch (obj.kind) {
     case 'TRACK':
     case 'POINT': {
@@ -108,7 +107,6 @@ export function buildShape(obj, own, { leaderMinutes = 6, bearingLength = 50 } =
     }
     case 'LINE': {
       const coords = g.points.map((p) => toLonLat(p, own)).filter(Boolean);
-      const labelInfo = labelDetail;
       return coords.length >= 2 ? { type: 'line', coords } : null;
     }
     case 'POLYGON': {

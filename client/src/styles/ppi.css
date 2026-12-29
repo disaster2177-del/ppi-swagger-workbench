@@ -192,6 +192,18 @@
   pointer-events: none;
 }
 
+/* Label placed by labelDetail: x, y is the centre of the text. */
+.obj-label.centred {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Default place, turned around the centre of the text. */
+.obj-label.turned {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 .selection {
   fill: none;
   stroke: #ffffff;

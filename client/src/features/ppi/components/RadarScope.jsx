@@ -359,6 +359,36 @@ export function Label({ x, y, children, color }) {
   );
 }
 
+/**
+ * An object's label. Without labelDetail it is drawn at the default place (x, y) of its kind.
+ * With labelDetail.position, `at` (that position on screen) is the centre of the text.
+ * labelDetail.orientation turns the text clockwise around its own centre; it is relative to
+ * true north like the picture, so in head-up it turns along with the scope.
+ */
+export function ObjectLabel({ obj, x, y, at, rotation, color, children }) {
+  const orientation = obj.labelDetail?.orientation;
+  const angle = orientation === undefined ? 0 : orientation - rotation;
+  if (at) {
+    return (
+      <text x={at.x} y={at.y} className="obj-label centred" fill={color} transform={angle ? `rotate(${angle} ${at.x} ${at.y})` : undefined}>
+        {children}
+      </text>
+    );
+  }
+  if (!angle) {
+    return (
+      <Label x={x} y={y} color={color}>
+        {children}
+      </Label>
+    );
+  }
+  return (
+    <text x={x} y={y} className="obj-label turned" fill={color} style={{ transform: `rotate(${angle}deg)` }}>
+      {children}
+    </text>
+  );
+}
+
 /** Draws one object of the live picture. */
 function GeometryShape({ obj, view, reference, settings, selected, onSelect, now }) {
   const g = obj.geometry;
@@ -379,6 +409,8 @@ function GeometryShape({ obj, view, reference, settings, selected, onSelect, now
     const l = local(p);
     return l ? view.project(l) : null;
   };
+
+  const labelProps = { obj, at: obj.labelDetail?.position ? proj(obj.labelDetail.position) : null, rotation: view.rotation };
 
   switch (obj.kind) {
     case 'TRACK':
@@ -419,9 +451,9 @@ function GeometryShape({ obj, view, reference, settings, selected, onSelect, now
           <circle cx={p.x} cy={p.y} r={SYMBOL_SIZE + 4} className="hit" />
           {selected && <SelectionBox x={p.x} y={p.y} />}
           {settings.showLabels && (
-            <Label x={p.x + SYMBOL_SIZE + 4} y={p.y - SYMBOL_SIZE} color={idColor}>
+            <ObjectLabel {...labelProps} x={p.x + SYMBOL_SIZE + 4} y={p.y - SYMBOL_SIZE} color={idColor}>
               {obj.label}
-            </Label>
+            </ObjectLabel>
           )}
         </g>
       );
@@ -439,7 +471,7 @@ function GeometryShape({ obj, view, reference, settings, selected, onSelect, now
           <path d={d} {...common} fill={closed ? common.fill : 'none'} />
           <path d={d} className="hit-stroke" />
           {selected && pts.map((q, i) => <circle key={i} cx={q.x} cy={q.y} r={3} fill={color} />)}
-          {settings.showLabels && <Label x={anchor.x + 6} y={anchor.y - 6} color={color}>{obj.label}</Label>}
+          {settings.showLabels && <ObjectLabel {...labelProps} x={anchor.x + 6} y={anchor.y - 6} color={color}>{obj.label}</ObjectLabel>}
         </g>
       );
     }
@@ -454,7 +486,7 @@ function GeometryShape({ obj, view, reference, settings, selected, onSelect, now
         <g className="obj" onMouseDown={onSelect}>
           <circle cx={p.x} cy={p.y} r={r} {...common} />
           <circle cx={p.x} cy={p.y} r={r} className="hit-stroke" />
-          {settings.showLabels && <Label x={top.x + 4} y={top.y - 4} color={color}>{obj.label}</Label>}
+          {settings.showLabels && <ObjectLabel {...labelProps} x={top.x + 4} y={top.y - 4} color={color}>{obj.label}</ObjectLabel>}
         </g>
       );
     }
@@ -468,7 +500,7 @@ function GeometryShape({ obj, view, reference, settings, selected, onSelect, now
         <g className="obj" onMouseDown={onSelect}>
           <path d={d} {...common} />
           <path d={d} className="hit-stroke" />
-          {settings.showLabels && <Label x={tip.x + 4} y={tip.y - 4} color={color}>{obj.label}</Label>}
+          {settings.showLabels && <ObjectLabel {...labelProps} x={tip.x + 4} y={tip.y - 4} color={color}>{obj.label}</ObjectLabel>}
         </g>
       );
     }
@@ -487,7 +519,7 @@ function GeometryShape({ obj, view, reference, settings, selected, onSelect, now
         <g className="obj" onMouseDown={onSelect}>
           <path d={d} {...common} />
           <path d={d} className="hit-stroke" />
-          {settings.showLabels && <Label x={mid.x + 4} y={mid.y} color={color}>{obj.label}</Label>}
+          {settings.showLabels && <ObjectLabel {...labelProps} x={mid.x + 4} y={mid.y} color={color}>{obj.label}</ObjectLabel>}
         </g>
       );
     }
@@ -504,9 +536,9 @@ function GeometryShape({ obj, view, reference, settings, selected, onSelect, now
           <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} {...common} strokeDasharray={dashed ? '6 4' : '10 3 2 3'} />
           <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="hit-stroke" />
           {settings.showLabels && (
-            <Label x={lbl.x + 6} y={lbl.y} color={color}>
+            <ObjectLabel {...labelProps} x={lbl.x + 6} y={lbl.y} color={color}>
               {obj.label} {formatBearing(g.bearing)}
-            </Label>
+            </ObjectLabel>
           )}
         </g>
       );

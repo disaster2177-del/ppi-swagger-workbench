@@ -296,6 +296,16 @@ export interface GeometryStyle {
 // Canonical objects (server -> UI)
 // =====================================================================
 
+/** Where and how the label is drawn, after normalisation. */
+export interface LabelDetail {
+  /** Centre of the label text */
+  position?: Position;
+  /** Degrees clockwise around the label centre, 0 = horizontal, [0, 360) */
+  orientation?: number;
+  /** Set instead when the published labelDetail was invalid; the default placement is used. */
+  error?: string;
+}
+
 interface CanonicalBase<K extends GeometryKind> {
   id: string;
   kind: K;
@@ -306,6 +316,8 @@ interface CanonicalBase<K extends GeometryKind> {
   identity: Identity;
   /** Text drawn next to the symbol (defaults to id) */
   label: string;
+  /** Absent = default placement for the kind */
+  labelDetail?: LabelDetail;
   /** Sensor time, epoch ms. Updates older than the stored one are ignored. */
   timestamp: number;
   /** Server receive time, epoch ms. TTL expiry is measured from this. */
@@ -362,6 +374,8 @@ interface InputBase<K extends GeometryKind | GeometryKindAlias> {
   source?: string;
   identity?: Identity | IdentityAlias;
   label?: string;
+  /** Optional label placement. Leave out either field, or all of it, for the default. */
+  labelDetail?: { position?: PositionInput; orientation?: number };
   /** ISO 8601 string, epoch ms, or epoch seconds. Defaults to receive time. */
   timestamp?: string | number;
   ttlSec?: number;

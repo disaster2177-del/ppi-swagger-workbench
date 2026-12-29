@@ -157,6 +157,10 @@ export function createScenario({ rate = 1, topics = {} } = {}) {
   function zonesGeoJson() {
     const ring = [...exclusionZone, exclusionZone[0]].map((p) => [round(p.lon), round(p.lat)]);
     const anchorage = move(route[0], 200, 18);
+    // Labels placed by the producer: centred in the zone, and along the first leg of the route.
+    const mean = (key) => round(exclusionZone.reduce((sum, p) => sum + p[key], 0) / exclusionZone.length);
+    const leg = rangeBearing(route[0], route[1]);
+    const legLabel = move(move(route[0], leg.bearing, leg.range / 2), leg.bearing - 90, 0.8);
     return {
       type: 'FeatureCollection',
       features: [
@@ -171,13 +175,14 @@ export function createScenario({ rate = 1, topics = {} } = {}) {
             ttlSec: 0,
             style: { color: '#ff9800', fill: '#ff9800', fillOpacity: 0.1 },
             restriction: 'No entry',
+            labelDetail: { position: { lat: mean('lat'), lon: mean('lon') }, orientation: 0 },
           },
         },
         {
           type: 'Feature',
           id: 'ROUTE-1',
           geometry: { type: 'LineString', coordinates: route.map((p) => [round(p.lon), round(p.lat)]) },
-          properties: { label: 'PLANNED ROUTE', identity: 'FRIEND', source: 'NAV', ttlSec: 0, style: { color: '#8bc34a', dashed: true } },
+          properties: { label: 'PLANNED ROUTE', identity: 'FRIEND', source: 'NAV', ttlSec: 0, labelDetail: { position: { lat: round(legLabel.lat), lon: round(legLabel.lon) }, orientation: round(leg.bearing - 90, 1) }, style: { color: '#8bc34a', dashed: true } },
         },
         {
           type: 'Feature',

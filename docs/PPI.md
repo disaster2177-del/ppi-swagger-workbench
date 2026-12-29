@@ -154,6 +154,34 @@ docker exec -it kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-serve
 > {"id":"ZONE-1","kind":"POLYGON","label":"BOX A","identity":"NEUTRAL","ttlSec":0,"geometry":{"points":[{"range":5,"bearing":10},{"range":8,"bearing":40},{"range":4,"bearing":70}]}}
 ```
 
+### Label position and orientation (optional)
+
+By default each kind has its own label place (next to a symbol, at the first point of a line or polygon,
+on the edge of a circle, ellipse or sector). `labelDetail` overrides it, for every kind except `OWNSHIP`,
+which has no label:
+
+```jsonc
+{
+  "id": "BOX-A", "kind": "POLYGON", "label": "BOX A",
+  "geometry": { "points": [ ... ] },
+  "labelDetail": {
+    "position": { "lat": 36.62, "lon": 15.31 }, // centre of the label text
+    "orientation": 30                           // degrees clockwise around that centre, 0 = horizontal
+  }
+}
+```
+
+- Both fields are optional. Only `position`: horizontal text centred there. Only `orientation`: the default
+  place, turned around the centre of the text.
+- `position` can also be `[lon, lat]` or `{ "range", "bearing" }` from own ship.
+- To write along a line with bearing *b*, use `orientation = b - 90`.
+- In head-up mode a label with an orientation turns with the picture, so it stays aligned with its shape.
+- If `labelDetail` is invalid, the object is still drawn with the default label, and its details panel shows the error.
+- GeoJSON: put `labelDetail` in the feature's `properties`.
+- `GeometryType` topic: put `position` and `orientation` in the matching `labelList` entry (next to `text`), or in
+  `shape.labelDetail`. The position can be `{ lat, lon }` or a `{ coordSys, rngXLatDr, brgYLongCr }` object.
+  `TrackType` and `=GraphicType` messages take a top-level `labelDetail`.
+
 ## TypeScript definitions
 
 [`types/geometry.d.ts`](types/geometry.d.ts) defines each geometry type. It has one input message

@@ -1,0 +1,3 @@
+{"id":"LBL-ZONE","kind":"POLYGON","label":"LABEL IN CENTRE","identity":"NEUTRAL","ttlSec":0,"geometry":{"points":[{"lat":36.55,"lon":15.3},{"lat":36.65,"lon":15.3},{"lat":36.65,"lon":15.5},{"lat":36.55,"lon":15.5}]},"labelDetail":{"position":{"lat":36.6,"lon":15.4},"orientation":0}}
+{"id":"LBL-LINE","kind":"LINE","label":"LABEL TURNED","identity":"FRIEND","ttlSec":0,"geometry":{"points":[{"lat":36.45,"lon":15.3},{"lat":36.35,"lon":15.5}]},"labelDetail":{"position":{"lat":36.41,"lon":15.41},"orientation":32}}
+{"id":"LBL-DEFAULT","kind":"CIRCLE","label":"DEFAULT LABEL","identity":"FRIEND","ttlSec":0,"geometry":{"center":{"lat":36.4,"lon":15.0},"radius":4}}
