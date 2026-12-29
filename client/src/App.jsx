@@ -25,6 +25,9 @@ import ErrorLog from './features/ppi/components/ErrorLog.jsx';
 import useWorkbench from './features/workbench/useWorkbench.js';
 import WorkbenchPane from './features/workbench/WorkbenchPane.jsx';
 import { ActivityPanel, ProjectsPanel } from './features/workbench/SidebarPanels.jsx';
+import useEquipmentHealth from './features/health/useEquipmentHealth.js';
+import HealthPage from './features/health/HealthPage.jsx';
+import HealthDetails from './features/health/HealthDetails.jsx';
 import SettingsPage from './features/settings/SettingsPage.jsx';
 
 function useMediaQuery(query) {
@@ -71,6 +74,10 @@ function Shell() {
   const ppi = usePpiController({ active: ppiOnScreen, onShowDetails: showDetails });
   const wb = useWorkbench({ source, settings, settingsReady: settingsStatus === 'ready', toast });
 
+  const health = useEquipmentHealth();
+  const [equipmentId, setEquipmentId] = useState(null);
+  const equipment = equipmentId ? health.byId.get(equipmentId) : undefined;
+
   const leftTabs = [...(ppiShown ? [{ id: 'scope', label: 'Scope', icon: 'radar' }] : []), { id: 'projects', label: 'Projects', icon: 'folder' }];
   const rightTabs = [
     ...(ppiShown
@@ -100,13 +107,15 @@ function Shell() {
     }
   };
 
-  const openSettings = () => {
-    setPage('settings');
+  const openPage = (p) => {
+    setPage(p);
     if (narrow) {
       setNarrowLeft(false);
       setNarrowRight(false);
     }
   };
+
+  const openSettings = () => openPage('settings');
 
   const wbPane = (
     <WorkbenchPane
@@ -123,11 +132,12 @@ function Shell() {
         mode={view}
         page={page}
         onMode={chooseMode}
+        onHealth={() => openPage('health')}
         onSettings={openSettings}
         leftOpen={leftOpen}
         rightOpen={rightOpen && hasRightTabs}
         onToggleLeft={toggleLeft}
-        onToggleRight={hasRightTabs ? toggleRight : undefined}
+        onToggleRight={hasRightTabs && page !== 'health' ? toggleRight : undefined}
         source={source}
       />
       <div className="app-body">
@@ -163,7 +173,8 @@ function Shell() {
               onDone={() => setPage('workspace')}
             />
           )}
-          <div className="workspace" hidden={page === 'settings'}>
+          {page === 'health' && <HealthPage health={health} selectedId={equipmentId} onSelect={setEquipmentId} />}
+          <div className="workspace" hidden={page !== 'workspace'}>
             <SplitView
               ratio={ratio}
               onRatio={setRatio}
@@ -178,7 +189,7 @@ function Shell() {
           id="sidebar-right"
           side="right"
           title="Right sidebar"
-          open={rightOpen && hasRightTabs}
+          open={rightOpen && hasRightTabs && page !== 'health'}
           overlay={narrow}
           tabs={rightTabs}
           tab={rt}
@@ -201,6 +212,19 @@ function Shell() {
             </div>
           )}
           {/* {rt === 'activity' && <ActivityPanel wb={wb} />} */}
+        </Sidebar>
+
+        <Sidebar
+          id="sidebar-right"
+          side="right"
+          title="Equipment details"
+          open={page === 'health' && equipmentId !== null}
+          overlay={narrow}
+          tabs={[{ id: 'equipment', label: 'Equipment details' }]}
+          tab="equipment"
+          onClose={() => setEquipmentId(null)}
+        >
+          <HealthDetails key={equipmentId} equipment={equipment} />
         </Sidebar>
       </div>
     </div>

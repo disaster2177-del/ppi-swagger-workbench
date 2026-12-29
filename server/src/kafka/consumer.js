@@ -2,6 +2,7 @@ import { Kafka, logLevel } from 'kafkajs';
 import { EventEmitter } from 'node:events';
 import config from '../config.js';
 import logger from '../logger.js';
+import { parseJson } from '../services/healthParser.js';
 import { getAdapter, TEXT_ADAPTERS } from './adapters/index.js';
 import { handleShapeList } from './shapeHandler.js';
 import { handleTacticalGraphics } from './topicControllers/TacticalGraphics.js';
@@ -13,11 +14,13 @@ import { handleTacticalGraphics } from './topicControllers/TacticalGraphics.js';
  * Events: "status" (status object)
  */
 export class GeometryConsumer extends EventEmitter {
-  constructor(pipeline) {
+  constructor(pipeline, health) {
     super();
+    this.health = health;
     this.pipeline = pipeline;
     this.topicAdapters = new Map(config.kafka.topics.map(({ topic, adapter }) => [topic, getAdapter(adapter)]));
     this.status = { state: 'idle', brokers: config.kafka.brokers, topics: config.kafka.topics, error: null };
+    this.topics = [...new Set([...this.topicAdapters.keys(), ...(health?.topics ?? [])])];
     this.stopped = false;
     this.consumer = null;
     this.ownShipCoord = { lat: 20.00, lon: 70.00 };
@@ -45,7 +48,7 @@ export class GeometryConsumer extends EventEmitter {
       const admin = kafka.admin();
       try {
         await admin.connect();
-        await admin.createTopics({ topics: [...this.topicAdapters.keys()].map((topic) => ({ topic })) });
+        await admin.createTopics({ topics: this.topics.map((topic) => ({ topic })) });
       } catch (err) {
         logger.debug(`Could not create topics: ${err.message}`);
       } finally {
@@ -68,11 +71,11 @@ export class GeometryConsumer extends EventEmitter {
         });
 
         await this.consumer.connect();
-        for (const topic of this.topicAdapters.keys()) {
+        for (const topic of this.topics) {
           await this.consumer.subscribe({ topic, fromBeginning: config.kafka.fromBeginning });
         }
         await this.consumer.run({ eachMessage: (payload) => this.#handle(payload) });
-        logger.info(`Kafka consumer running on [${[...this.topicAdapters.keys()].join(', ')}]`);
+        logger.info(`Kafka consumer running on [${this.topics.join(', ')}]`);
         return;
       } catch (err) {
         attempt += 1;
@@ -100,6 +103,10 @@ export class GeometryConsumer extends EventEmitter {
     };
     const adapter = this.topicAdapters.get(topic);
     const raw = message.value?.toString() ?? '';
+    if (this.health?.handles(topic)) {
+      this.#handleHealth(raw, meta);
+      if (!adapter) return; // health topics are not plotted on the PPI
+    }
     if (TEXT_ADAPTERS.has(adapter)) {
       this.pipeline.ingest(raw, adapter, meta);
       return;
@@ -155,6 +162,17 @@ export class GeometryConsumer extends EventEmitter {
 
   }
 
+
+  #handleHealth(raw, meta) {
+    let value;
+    try {
+      value = parseJson(raw || 'null');
+    } catch (err) {
+      this.health.reject(meta.topic, `Invalid JSON: ${err.message}`, raw);
+      return;
+    }
+    this.health.ingest(value, meta);
+  }
 
   async #handlew({ topic, partition, message }) {
     try {

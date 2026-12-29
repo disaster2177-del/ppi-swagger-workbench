@@ -6,6 +6,7 @@
  * the messages to publish per topic:
  *   [{ topic, messages: (object | string)[] }]   strings are raw NMEA sentences
  */
+import { createHealthScenario, HEALTH_DETAIL_TOPICS, HEALTH_STATUS_TOPIC } from './healthScenario.js';
 import { aisName, aisPosition, hdt, rmc, ttm } from './nmea.js';
 
 export const DEFAULT_TOPICS = {
@@ -32,6 +33,7 @@ export function createScenario({ rate = 1, topics = {} } = {}) {
   const RATE = rate;
   const dt = 1 / RATE; // seconds per tick
   let tick = 0;
+  const healthStep = createHealthScenario();
 
   // ---------------------------------------------------------------- geo helpers
   const toRad = (d) => (d * Math.PI) / 180;
@@ -327,6 +329,7 @@ export function createScenario({ rate = 1, topics = {} } = {}) {
     }
 
     const out = [
+      ...(tick === 1 || tick % Math.max(1, Math.round(2 * RATE)) === 0 ? healthStep() : []),
       send(TOPICS.nmea, nmeaSentences()),
       send(TOPICS.ais, aisSentences(tick === 1 || tick % Math.round(30 * RATE) === 0)),
       send(TOPICS.tracks, [...tracks.map(trackMsg), ...deletes]),
@@ -347,6 +350,7 @@ export function createScenario({ rate = 1, topics = {} } = {}) {
   return {
     step,
     topics: TOPICS,
+    healthTopics: { statusTopics: [HEALTH_STATUS_TOPIC], detailTopics: HEALTH_DETAIL_TOPICS },
     get tick() {
       return tick;
     },

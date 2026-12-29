@@ -5,6 +5,7 @@
  * Built only with `npm run build:demo` (VITE_DEMO=true).
  */
 import { GeometryStore } from '../../../../../server/src/services/geometryStore.js';
+import { HealthStore } from '../../../../../server/src/services/healthStore.js';
 import { IngestPipeline } from '../../../../../server/src/services/ingest.js';
 import { getAdapter } from '../../../../../server/src/kafka/adapters/index.js';
 import { createScenario, TOPIC_ADAPTERS } from '../../../../../server/scripts/lib/scenario.js';
@@ -27,11 +28,14 @@ export function createDemoEngine() {
   };
   const pipeline = new IngestPipeline({ store, persistence });
   const scenario = createScenario({ rate: 1 });
+  const health = new HealthStore(scenario.healthTopics);
   const topics = Object.values(scenario.topics).map((topic) => ({ topic, adapter: TOPIC_ADAPTERS[topic] }));
 
-  const listeners = { snapshot: new Set(), batch: new Set(), status: new Set() };
+  const listeners = { snapshot: new Set(), batch: new Set(), status: new Set(), health: new Set(), healthBatch: new Set() };
   const emit = (event, payload) => listeners[event].forEach((cb) => cb(payload));
   store.on('flush', (batch) => emit('batch', batch));
+
+  health.on('flush', (batch) => emit('healthBatch', batch));
 
   const status = () => ({
     kafka: { state: 'demo', brokers: ['in-browser simulator'], topics, error: null },
@@ -43,6 +47,10 @@ export function createDemoEngine() {
   // Each message goes through the adapter bound to its topic, exactly like the Kafka consumer.
   const tick = () => {
     for (const { topic, messages } of scenario.step()) {
+      if (health.handles(topic)) {
+        for (const m of messages) health.ingest(m, { topic });
+        continue;
+      }
       const adapter = getAdapter(TOPIC_ADAPTERS[topic]);
       for (const m of messages) pipeline.ingest(m, adapter, { topic });
     }
@@ -50,12 +58,14 @@ export function createDemoEngine() {
 
   for (let i = 0; i < WARM_UP_TICKS; i += 1) tick();
   store.flush();
+  health.flush();
 
   let timers = [];
   return {
     on(event, cb) {
       listeners[event].add(cb);
       if (event === 'snapshot') cb(store.list());
+      if (event === 'health') cb(health.snapshot());
       if (event === 'status') cb(status());
       return () => listeners[event].delete(cb);
     },
@@ -63,7 +73,10 @@ export function createDemoEngine() {
       if (timers.length) return;
       timers = [
         setInterval(tick, 1000),
-        setInterval(() => store.flush(), 200),
+        setInterval(() => {
+          store.flush();
+          health.flush();
+        }, 200),
         setInterval(() => store.sweep(), 1000),
         setInterval(() => emit('status', status()), 1000),
       ];

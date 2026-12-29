@@ -23,6 +23,18 @@ function parseTopics(value) {
   });
 }
 
+/**
+ * HEALTH_DETAIL_TOPICS entries look like "topic:equipmentId" (all messages of the topic
+ * belong to that equipment) or "topic" (the equipment is read from each message).
+ */
+function parseDetailTopics(value) {
+  const defaults = ['health.radar:RADAR', 'health.sonar:SONAR', 'health.ais:AIS', 'health.gps:GPS', 'health.esm:ESM'];
+  return list(value, defaults).map((entry) => {
+    const [topic, equipment] = entry.split(':').map((s) => s.trim());
+    return { topic, equipment: equipment || undefined };
+  });
+}
+
 const config = {
   port: num(process.env.PORT, 4000),
   corsOrigin: list(process.env.CORS_ORIGIN, ['http://localhost:5173']),
@@ -48,6 +60,15 @@ const config = {
           password: process.env.KAFKA_SASL_PASSWORD,
         }
       : undefined,
+  },
+
+  // Equipment health tab. Undefined field lists use the defaults in services/healthParser.js.
+  health: {
+    statusTopics: list(process.env.HEALTH_STATUS_TOPICS, ['health.status']),
+    detailTopics: parseDetailTopics(process.env.HEALTH_DETAIL_TOPICS),
+    staleSec: num(process.env.HEALTH_STALE_SEC, 0),
+    idFields: process.env.HEALTH_ID_FIELDS ? list(process.env.HEALTH_ID_FIELDS) : undefined,
+    statusFields: process.env.HEALTH_STATUS_FIELDS ? list(process.env.HEALTH_STATUS_FIELDS) : undefined,
   },
 
   picture: {

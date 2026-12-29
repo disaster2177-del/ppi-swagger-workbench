@@ -3,7 +3,7 @@ import { KINDS, IDENTITIES } from '../services/normalizer.js';
 import { getAdapter, listAdapters } from '../kafka/adapters/index.js';
 import { isMongoConnected } from '../db.js';
 
-export default function createApiRouter({ store, pipeline, persistence, consumer }) {
+export default function createApiRouter({ store, pipeline, persistence, consumer, health }) {
   const router = Router();
 
   router.get('/health', (_req, res) => {
@@ -14,6 +14,11 @@ export default function createApiRouter({ store, pipeline, persistence, consumer
       kafka: consumer.status,
       objects: store.size,
     });
+  });
+
+  // Equipment health, joined from the status and detail topics (/health above is this server's own).
+  router.get('/equipment-health', (_req, res) => {
+    res.json(health.snapshot());
   });
 
   router.get('/meta', (_req, res) => {
@@ -63,7 +68,13 @@ export default function createApiRouter({ store, pipeline, persistence, consumer
 
   // Inject messages over HTTP (testing / systems without Kafka).
   // Body: one message, an array, or anything the chosen adapter accepts. ?adapter=legacyPlot
+  // ?topic=health.radar sends the message to the equipment health store, like that Kafka topic does.
   router.post('/ingest', (req, res) => {
+    const { topic } = req.query;
+    if (typeof topic === 'string' && health.handles(topic)) {
+      const ok = health.ingest(req.body, { topic });
+      return res.status(ok ? 202 : 400).json(ok ? { accepted: 1 } : { error: health.errors[0].reason });
+    }
     let adapter;
     try {
       adapter = getAdapter(req.query.adapter ?? 'canonical');

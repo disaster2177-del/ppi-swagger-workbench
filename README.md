@@ -1,8 +1,9 @@
 # PPI & Swagger Workbench
 
-One application for two jobs:
+One application for three jobs:
 
 - **PPI**: the naval radar PPI scope, fed live from Kafka (NMEA 0183, AIS, GeoJSON, canonical JSON) through Socket.IO, with MongoDB history. Full reference: [docs/PPI.md](docs/PPI.md).
+- **Health**: live health of equipment and sensors, joined from Kafka status and detail topics. See [docs/HEALTH.md](docs/HEALTH.md).
 - **Swagger / OpenAPI workbench**: project-based YAML management. Upload many OpenAPI 3.x / Swagger 2.0 YAML files per project, browse their APIs, and run any API from a form generated from the YAML.
 
 Both share one shell, one dark theme, one set of components and one Express server. It is built to run in Docker on a VM that many people open from their own PCs: see **[docs/DEPLOY.md](docs/DEPLOY.md)**.

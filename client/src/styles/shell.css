@@ -110,9 +110,6 @@
 }
 
 @media (max-width: 760px) {
-  .viewnav-label {
-    display: none;
-  }
   .viewnav button {
     padding: 0 10px;
   }

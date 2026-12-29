@@ -6,7 +6,7 @@ const VIEW_MODES = [
   // { id: 'swagger', label: 'Swagger Only', icon: 'api' },
 ];
 
-export default function TopNav({ mode, page, onMode, onSettings, leftOpen, rightOpen, onToggleLeft, onToggleRight, source }) {
+export default function TopNav({ mode, page, onMode, onHealth, onSettings, leftOpen, rightOpen, onToggleLeft, onToggleRight, source }) {
   return (
     <header className="topnav">
       {/* <IconButton
@@ -37,6 +37,9 @@ export default function TopNav({ mode, page, onMode, onSettings, leftOpen, right
             </button>
           );
         })}
+        <button type="button" className={page === 'health' ? 'active' : ''} aria-current={page === 'health' ? 'page' : undefined} aria-label="Health" title="Health" onClick={onHealth}>
+          <span className="viewnav-label">Health</span>
+        </button>
         <span className="viewnav-sep" aria-hidden />
         <button type="button" className={page === 'settings' ? 'active' : ''} aria-current={page === 'settings' ? 'page' : undefined} aria-label="Settings" title="Settings" onClick={onSettings}>
           {/* <Icon name="settings" size={15} /> */}

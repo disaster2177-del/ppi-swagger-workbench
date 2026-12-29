@@ -7,13 +7,15 @@ import { createSocketServer } from './socket.js';
 import { GeometryStore } from './services/geometryStore.js';
 import { Persistence } from './services/persistence.js';
 import { IngestPipeline } from './services/ingest.js';
+import { HealthStore } from './services/healthStore.js';
 import { GeometryConsumer } from './kafka/consumer.js';
 
 async function main() {
   const store = new GeometryStore(config.picture);
   const persistence = new Persistence(store);
   const pipeline = new IngestPipeline({ store, persistence });
-  const consumer = new GeometryConsumer(pipeline);
+  const health = new HealthStore(config.health);
+  const consumer = new GeometryConsumer(pipeline, health);
 
   try {
     await connectMongo();
@@ -24,9 +26,9 @@ async function main() {
     logger.error(`MongoDB unavailable (${err.message}) - running with in-memory picture only`);
   }
 
-  const app = createApp({ store, pipeline, persistence, consumer });
+  const app = createApp({ store, pipeline, persistence, consumer, health });
   const server = http.createServer(app);
-  const sockets = createSocketServer(server, { store, pipeline, consumer });
+  const sockets = createSocketServer(server, { store, pipeline, consumer, health });
 
   server.listen(config.port, () => logger.info(`API + WebSocket listening on :${config.port}`));
 

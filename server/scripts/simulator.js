@@ -13,6 +13,7 @@
  *   c2.zones             GeoJSON FeatureCollection: exclusion zone, planned route, anchorage
  *   radar.tracks         canonical JSON TRACK (combat system tracks, absolute lat/lon)
  *   radar.legacy-plots   flat legacy radar format (legacyPlot adapter, range/bearing)
+ *   health.status        equipment health of all sensors; health.radar, health.sonar, ...: details per sensor
  *   radar.geometry       canonical JSON: ESM bearings, coverage sectors, WEZ/threat rings, AOU, datum
  */
 import 'dotenv/config';
@@ -42,13 +43,22 @@ const scenario = createScenario({
   ),
 });
 const TOPICS = scenario.topics;
+const HEALTH_TOPICS = [...scenario.healthTopics.statusTopics, ...scenario.healthTopics.detailTopics.map((d) => d.topic)];
 
 // ---------------------------------------------------------------- transport
 async function createTransport() {
   if (USE_HTTP) {
     console.log(`Simulator -> HTTP ${HTTP_URL}`);
+    const postJson = async (url, body) => {
+      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) console.error(`HTTP ${res.status}:`, await res.text());
+    };
     return {
       async send(topic, messages) {
+        if (HEALTH_TOPICS.includes(topic)) {
+          for (const m of messages) await postJson(`${HTTP_URL}?topic=${topic}`, m);
+          return;
+        }
         const text = topic === TOPICS.nmea || topic === TOPICS.ais;
         const adapter = topic === TOPICS.legacy ? '?adapter=legacyPlot' : text ? '?adapter=nmea0183' : '';
         const res = await fetch(HTTP_URL + adapter, {
@@ -68,7 +78,7 @@ async function createTransport() {
   await admin.connect();
   // Topics may already exist (or be auto-created by the consumer) - that's fine.
   await admin
-    .createTopics({ topics: Object.values(TOPICS).map((topic) => ({ topic, numPartitions: 1 })) })
+    .createTopics({ topics: [...Object.values(TOPICS), ...HEALTH_TOPICS].map((topic) => ({ topic, numPartitions: 1 })) })
     .catch(() => {});
   await admin.disconnect();
 
