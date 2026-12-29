@@ -408,6 +408,19 @@ export function ObjectLabel({ obj, x, y, at, rotation, color, children }) {
   );
 }
 
+/** kind LABEL: text on its own, centred on its position. */
+export function LabelObject({ obj, at, rotation, color, settings, selected, onSelect }) {
+  if (!settings.showLabels) return null;
+  return (
+    <g className="obj label-object" onMouseDown={onSelect}>
+      <ObjectLabel obj={obj} at={at} rotation={rotation} color={color}>
+        {obj.label}
+      </ObjectLabel>
+      {selected && <SelectionBox x={at.x} y={at.y} />}
+    </g>
+  );
+}
+
 /** Draws one object of the live picture. */
 function GeometryShape({ obj, view, reference, settings, selected, onSelect, now }) {
   const g = obj.geometry;
@@ -432,6 +445,11 @@ function GeometryShape({ obj, view, reference, settings, selected, onSelect, now
   const labelProps = { obj, at: obj.labelDetail?.position ? proj(obj.labelDetail.position) : null, rotation: view.rotation };
 
   switch (obj.kind) {
+    case 'LABEL': {
+      const at = proj(g.position);
+      return at && <LabelObject obj={obj} at={at} rotation={view.rotation} color={color} settings={settings} selected={selected} onSelect={onSelect} />;
+    }
+
     case 'TRACK':
     case 'POINT': {
       const l = local(g.position);

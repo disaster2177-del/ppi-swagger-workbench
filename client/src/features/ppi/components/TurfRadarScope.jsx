@@ -3,7 +3,7 @@ import useElementSize from '../hooks/useElementSize.js';
 import { createView, formatBearing, formatLat, formatLon, formatRange, rangeBearingOf, toPath } from '../lib/geo.js';
 import { buildShape, createAeqd, toLonLat, zoneAlerts } from '../lib/turfGeo.js';
 import { colorOf, framePath, identityColor, isDashedIdentity } from '../lib/symbology.js';
-import { BearingScale, ObjectLabel, OwnShip, RangeRings, SelectionBox, Sweep, ringStep } from './RadarScope.jsx';
+import { BearingScale, LabelObject, ObjectLabel, OwnShip, RangeRings, SelectionBox, Sweep, ringStep } from './RadarScope.jsx';
 
 const LABEL_MARGIN = 30;
 const SYMBOL_SIZE = 8;
@@ -250,6 +250,10 @@ function TurfShape({ obj, shape, project, rotation, settings, selected, alerted,
   };
 
   const labelProps = { obj, at: shape.customLabelAt ? project(shape.customLabelAt) : null, rotation };
+
+  if (obj.kind === 'LABEL') {
+    return <LabelObject obj={obj} at={project(shape.at)} rotation={rotation} color={color} settings={settings} selected={selected} onSelect={onSelect} />;
+  }
 
   if (obj.kind === 'TRACK' || obj.kind === 'POINT') {
     const p = project(shape.at);

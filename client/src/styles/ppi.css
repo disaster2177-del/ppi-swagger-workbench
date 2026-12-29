@@ -205,6 +205,12 @@
   pointer-events: none;
 }
 
+/* Labels that are objects themselves can be clicked. */
+.label-object .obj-label-group,
+.label-object .obj-label {
+  pointer-events: auto;
+}
+
 .selection {
   fill: none;
   stroke: #ffffff;

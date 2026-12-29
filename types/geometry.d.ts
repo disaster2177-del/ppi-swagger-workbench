@@ -28,7 +28,9 @@ export type GeometryKind =
   | 'CIRCLE'
   | 'ELLIPSE'
   | 'SECTOR'
-  | 'BEARING';
+  | 'BEARING'
+  /** Text on its own, centred on its position */
+  | 'LABEL';
 
 /** Standard identities (MIL-STD-2525 / STANAG 1241 affiliations). */
 export type Identity =
@@ -60,7 +62,8 @@ export type GeometryKindAlias =
   | 'COVERAGE'
   | 'STROBE'
   | 'LOB'
-  | 'LINE_OF_BEARING';
+  | 'LINE_OF_BEARING'
+  | 'TEXT';
 
 /** Aliases the normaliser also accepts for `identity`. Anything unrecognised becomes UNKNOWN. */
 export type IdentityAlias = 'F' | 'FRIENDLY' | 'A' | 'N' | 'U' | 'UNK' | 'P' | 'S' | 'H' | 'ENEMY';
@@ -192,6 +195,7 @@ export interface GeometryByKind {
   OWNSHIP: OwnshipGeometry;
   TRACK: TrackGeometry;
   POINT: PointGeometry;
+  LABEL: PointGeometry;
   LINE: LineGeometry;
   POLYGON: PolygonGeometry;
   CIRCLE: CircleGeometry;
@@ -268,6 +272,7 @@ export interface PropertiesByKind {
   OWNSHIP: OwnshipProperties;
   TRACK: TrackProperties | ArpaTrackProperties | AisTrackProperties;
   POINT: BaseProperties;
+  LABEL: BaseProperties;
   LINE: BaseProperties;
   POLYGON: BaseProperties;
   CIRCLE: BaseProperties;
@@ -354,6 +359,7 @@ export interface TrackObject extends CanonicalBase<'TRACK'> {
   trail: TrailPoint[];
 }
 export type PointObject = CanonicalBase<'POINT'>;
+export type LabelObject = CanonicalBase<'LABEL'>;
 export type LineObject = CanonicalBase<'LINE'>;
 export type PolygonObject = CanonicalBase<'POLYGON'>;
 export type CircleObject = CanonicalBase<'CIRCLE'>;
@@ -366,6 +372,7 @@ export type GeometryObject =
   | OwnshipObject
   | TrackObject
   | PointObject
+  | LabelObject
   | LineObject
   | PolygonObject
   | CircleObject
@@ -446,6 +453,10 @@ export interface PointMessage extends InputBase<'POINT' | 'PLOT' | 'MARKER' | 'W
   geometry: PositionGeometryInput;
   properties?: BaseProperties;
 }
+export interface LabelMessage extends InputBase<'LABEL' | 'TEXT'> {
+  geometry: PositionGeometryInput;
+  properties?: BaseProperties;
+}
 export interface LineMessage extends InputBase<'LINE' | 'POLYLINE' | 'LINESTRING' | 'ROUTE'> {
   geometry: LineGeometryInput;
   properties?: BaseProperties;
@@ -485,6 +496,7 @@ export type GeometryMessage =
   | OwnshipMessage
   | TrackMessage
   | PointMessage
+  | LabelMessage
   | LineMessage
   | PolygonMessage
   | CircleMessage

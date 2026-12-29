@@ -144,6 +144,7 @@ is in NM, or use `rangeKm`, `rangeM` or `rangeYd` for other units.
 | `ELLIPSE` | `center?`, `semiMajor`, `semiMinor` (NM), `orientation` (deg)                           | area of uncertainty, contact ellipse            |
 | `SECTOR`  | `center?`, `startBearing`, `endBearing` (clockwise), `innerRadius?`, `outerRadius` (NM) | radar coverage, blind arc, sonar sector         |
 | `BEARING` | `origin?`, `bearing`, `length?` (NM; default runs to the edge of the scope)             | ESM line of bearing, jammer strobe              |
+| `LABEL`   | `position` (centre of the text)                                                         | text on its own, without a shape                |
 
 If `center` or `origin` is left out, it defaults to own ship, so the shape moves with the ship.
 
@@ -186,9 +187,33 @@ which has no label:
 - In head-up mode a label with an orientation turns with the picture, so it stays aligned with its shape.
 - If `labelDetail` is invalid, the object is still drawn with the default label, and its details panel shows the error.
 - GeoJSON: put `labelDetail` in the feature's `properties`.
-- `GeometryType` topic: put `position`, `orientation` and `style` in the matching `labelList` entry (next to `text`), or in
-  `shape.labelDetail`. The position can be `{ lat, lon }` or a `{ coordSys, rngXLatDr, brgYLongCr }` object.
-  `TrackType` and `=GraphicType` messages take a top-level `labelDetail`.
+- `TrackType` and `=GraphicType` messages take a top-level `labelDetail`.
+
+#### Labels in the `GeometryType` topic
+
+There are two kinds, and both can be in the same message:
+
+```jsonc
+{
+  "shapeList": [{
+    "shape": {
+      "type": "SHAPE_CIRCLE", "info": { ... },
+      // 1. The label of this shape. "label": "ZONE A" (text only) also works.
+      "label": { "text": "ZONE A", "position": { "lat": 20.1, "lon": 69.75 }, "orientation": 90, "style": { "bold": true } }
+    },
+    "aes": { ... }
+  }],
+  // 2. Labels of their own, drawn directly at their position (kind LABEL)
+  "labelList": [
+    { "text": "RESTRICTED", "position": { "lat": 20.25, "lon": 70.0 }, "orientation": 0, "style": { "color": "#ffffff" } }
+  ]
+}
+```
+
+- `position` can be `{ lat, lon }` or a `{ coordSys, rngXLatDr, brgYLongCr }` object. `orientation` and `style` are optional.
+- For a shape, `position` is optional too. The details can also be in `shape.labelDetail`, with the text in `shape.label`.
+- A `labelList` entry without a position can't be placed on its own. As before, its text is used for the shape at the
+  same index, if that shape has no label.
 
 ## TypeScript definitions
 

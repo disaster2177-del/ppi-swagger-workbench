@@ -10,7 +10,7 @@ const geometries = {
   TRACK: { position: at }, POINT: { position: at }, LINE: { points: [at, { lat: 21, lon: 70 }] },
   POLYGON: { points: [at, { lat: 21, lon: 70 }, { lat: 21, lon: 71 }] }, CIRCLE: { center: at, radius: 2 },
   ELLIPSE: { center: at, semiMajor: 2, semiMinor: 1 }, SECTOR: { center: at, startBearing: 0, endBearing: 90, outerRadius: 3 },
-  BEARING: { origin: at, bearing: 10 },
+  BEARING: { origin: at, bearing: 10 }, LABEL: { position: at },
 };
 const label = (labelDetail) => normaliseMessage({ id: 1, kind: 'POINT', geometry: { position: at }, labelDetail }).labelDetail;
 
@@ -38,21 +38,45 @@ test('an invalid label detail keeps the object and reports why', () => {
 });
 
 const point = { coordSys: 'COORD_SYS_GEOGRAPHIC', rngXLatDr: 20, brgYLongCr: 70 };
-const shape = { shape: { type: 'SHAPE_POINT', info: { value: { 'Common.Point2D': point } } }, aes: { strokeType: 'STROKE_TYP_CONTINUOUS' } };
-const fromFeed = (labelList) =>
-  handleShapeList({ shapeList: labelList.map(() => shape), labelList }, 'GeometryType', at).map((s) => normaliseMessage(s));
+const aes = { strokeType: 'STROKE_TYP_CONTINUOUS' };
+const pointShape = (extra) => ({ shape: { type: 'SHAPE_POINT', info: { value: { 'Common.Point2D': point } }, ...extra }, aes });
+const feed = (message) => handleShapeList(message, 'GeometryType', at).map((s) => normaliseMessage(s));
+const summary = (objects) => objects.map((o) => [o.kind, o.label, o.labelDetail]);
 
-test('GeometryType feed: label placement comes from labelList, others keep the default', () => {
-  const [a, b, c, d] = fromFeed([
-    { text: 'A', position: { lat: 20.1, lon: 70.1 }, orientation: 15 },
-    { text: 'B' },
-    { text: 'C', position: { coordSys: 'COORD_SYS_GEOGRAPHIC', rngXLatDr: 20.2, brgYLongCr: 70.2 } },
-    { text: 'D', position: { coordSys: 'COORD_SYS_CART_BOW', rngXLatDr: 0, brgYLongCr: 0 } },
+test('GeometryType feed: labelList entries are labels of their own', () => {
+  const labelList = [
+    { text: 'A', position: { lat: 20.1, lon: 70.1 }, orientation: 15, style: { bold: true } },
+    { text: 'B', position: { coordSys: 'COORD_SYS_GEOGRAPHIC', rngXLatDr: 20.2, brgYLongCr: 70.2 } },
+    { text: 'C', position: { coordSys: 'COORD_SYS_CART_BOW', rngXLatDr: 0, brgYLongCr: 0 } },
+  ];
+  const expected = [['LABEL', 'A', { orientation: 15, style: { bold: true } }], ['LABEL', 'B', undefined], ['LABEL', 'C', undefined]];
+  for (const message of [{ labelList }, { shapeList: [], labelList }]) {
+    const out = feed(message);
+    assert.deepEqual(summary(out), expected);
+    assert.deepEqual(out.slice(0, 2).map((o) => o.geometry.position), [{ lat: 20.1, lon: 70.1 }, { lat: 20.2, lon: 70.2 }]);
+    assert.ok(Math.abs(out[2].geometry.position.lat - 20) < 1e-9);
+  }
+  // Next to a shape: neither takes over the other's label.
+  assert.deepEqual(summary(feed({ shapeList: [pointShape({ label: 'S' }), pointShape()], labelList })), [['POINT', 'S', undefined], ['POINT', '', undefined], ...expected]);
+});
+
+test('GeometryType feed: a shape carries its own label details', () => {
+  const details = { position: { lat: 20.1, lon: 70.1 }, orientation: 15, style: { color: '#fff' } };
+  const expected = [['POINT', 'S', details]];
+  assert.deepEqual(summary(feed({ shapeList: [pointShape({ label: { text: 'S', ...details } })] })), expected);
+  assert.deepEqual(summary(feed({ shapeList: [pointShape({ label: 'S', labelDetail: details })] })), expected);
+  assert.deepEqual(summary(feed({ shapeList: [pointShape({ label: 'S' })] })), [['POINT', 'S', undefined]]);
+});
+
+test('GeometryType feed: a labelList entry without a position still names its shape', () => {
+  const labelList = [{ text: 'L1' }, { text: 'L2', position: { lat: '', lon: '' }, orientation: 9 }, { text: 'L3' }];
+  assert.deepEqual(summary(feed({ shapeList: [pointShape(), pointShape(), pointShape({ label: 'S' })], labelList })), [
+    ['POINT', 'L1', undefined], ['POINT', 'L2', { orientation: 9 }], ['POINT', 'S', undefined],
   ]);
-  assert.deepEqual([a.label, a.labelDetail], ['A', { position: { lat: 20.1, lon: 70.1 }, orientation: 15 }]);
-  assert.deepEqual([b.label, b.labelDetail], ['B', undefined]);
-  assert.deepEqual(c.labelDetail, { position: { lat: 20.2, lon: 70.2 } });
-  assert.ok(Math.abs(d.labelDetail.position.lat - 20) < 1e-9 && Math.abs(d.labelDetail.position.lon - 70) < 1e-9);
+});
+
+test('GeometryType feed: a broken shape does not take the labels with it', () => {
+  assert.deepEqual(summary(feed({ shapeList: [{}], labelList: [{ text: 'A', position: at }] })), [['LABEL', 'A', undefined]]);
 });
 
 test('=GraphicType feed passes labelDetail on', () => {
@@ -81,7 +105,7 @@ test('GeometryType feed: every shape type works with and without a label placeme
   const shapeList = shapes.map(([type, value]) => ({ shape: { type: `SHAPE_${type}`, info: { value } }, aes: { strokeType: 'STROKE_TYP_CONTINUOUS' } }));
   const placement = { position: { lat: 20.1, lon: 70.1 }, orientation: 15 };
   for (const extra of [placement, undefined]) {
-    const out = handleShapeList({ shapeList, labelList: shapes.map(([text]) => ({ text, ...extra })) }, 'GeometryType', at).map((s) => normaliseMessage(s));
+    const out = feed({ shapeList: shapeList.map((item, i) => ({ ...item, shape: { ...item.shape, label: { text: shapes[i][0], ...extra } } })) });
     assert.deepEqual(out.map((o) => [o.kind, o.label, o.labelDetail]), shapes.map(([type]) => [type, type, extra]));
     for (const e of out.slice(5)) assert.deepEqual([e.geometry.semiMajor, e.geometry.semiMinor, e.geometry.orientation], [2, 1, 30]);
   }
@@ -99,7 +123,7 @@ test('label style: usable values are kept, others fall back to the default', () 
 
 test('feeds: label style is passed on, and lat/long centres are used as they are', () => {
   const center = { coordSys: 'COORD_SYS_GEOGRAPHIC', rngXLatDr: 20.4, brgYLongCr: 70.4 };
-  const sector = { shape: { type: 'SHAPE_SECTOR', info: { value: { 'Common.ShapeSector': { center, radius: 1852, leftBearing: 0, rightBearing: 9 } } } }, aes: shape.aes };
+  const sector = { shape: { type: 'SHAPE_SECTOR', info: { value: { 'Common.ShapeSector': { center, radius: 1852, leftBearing: 0, rightBearing: 9 } } } }, aes };
   const [s] = handleShapeList({ shapeList: [sector], labelList: [{ text: 'S', style: { bold: true } }] }, 'GeometryType', at).map((x) => normaliseMessage(x));
   assert.deepEqual([s.geometry.center, s.labelDetail], [{ lat: 20.4, lon: 70.4 }, { style: { bold: true } }]);
   const datum = handleTacticalGraphics({ graphicId: 1, masterType: 'TACG_MASTER_TYP_DATUM', info: { updateTime: 1, centerPoint: center } }, 't', at);

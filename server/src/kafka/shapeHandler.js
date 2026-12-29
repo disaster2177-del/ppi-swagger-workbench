@@ -1,9 +1,46 @@
 import * as turf from '@turf/turf';
+import { hasPosition } from '../services/normalizer.js';
 import { feedPointToLatLon, geographicToLatLong, toLabelDetail } from '../services/helpers.js';
+
+/**
+ * labelList: labels of their own, drawn directly at their position. An entry without a
+ * position can't be placed; it only serves as the default text of the shape at the same index.
+ */
+const standaloneLabels = (topicValue, topicName, ownShipPosition) =>
+    (Array.isArray(topicValue?.labelList) ? topicValue.labelList : []).flatMap((entry, idx) => {
+        const { position, orientation, style } = toLabelDetail(entry, ownShipPosition) ?? {};
+        if (!hasPosition(position)) return [];
+        return [{
+            "id": `LABEL_${idx + 1}`,
+            "source": topicName,
+            "kind": "LABEL",
+            "identity": "NEUTRAL",
+            "label": entry.text ?? "",
+            "labelDetail": { orientation, style },
+            "ttlSec": 0,
+            "style": { "color": "#ff9800" },
+            "geometry": { position },
+            originalValue: topicValue
+        }];
+    });
+
+/**
+ * The label of one shape: shape.label is the text, or an object { text, position, orientation, style };
+ * the details may also be given in shape.labelDetail.
+ */
+const labelOfShape = (shape, listEntry, ownShipPosition) => {
+    const own = shape?.label && typeof shape.label === "object" ? shape.label : { text: shape?.label };
+    const fallback = listEntry && !hasPosition(toLabelDetail(listEntry, ownShipPosition)?.position) ? listEntry : undefined;
+    return {
+        text: own.text || shape?.labelDetail?.text || fallback?.text || "",
+        detail: toLabelDetail({ ...fallback, ...own, ...shape?.labelDetail }, ownShipPosition)
+    };
+};
 
 export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
 
     const skipTopic = false;
+    const labels = standaloneLabels(topicValue, topicName, ownShipPosition);
 
     try {
 
@@ -13,7 +50,7 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
 
                 const shapeType = shapeItem.shape.type.split("_")[1] || "NA";
                 const shapeKey = shapeType.toLowerCase();
-                const shapeLabel = topicValue?.labelList?.[idx]?.text || "";
+                const shapeLabel = labelOfShape(shapeItem.shape, topicValue?.labelList?.[idx], ownShipPosition);
 
                 topicValue.shapeList
 
@@ -244,8 +281,8 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
                     "receivedAt": 1795598481592,
                     "kind": shapeType,
                     "identity": "NEUTRAL",
-                    "label": shapeItem?.shape?.label || shapeLabel || "",
-                    "labelDetail": toLabelDetail(shapeItem?.shape?.labelDetail ?? topicValue?.labelList?.[idx], ownShipPosition),
+                    "label": shapeLabel.text,
+                    "labelDetail": shapeLabel.detail,
                     "ttlSec": 0,
                     "style": {
                         "color": "#ff9800",
@@ -255,7 +292,7 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
                     },
                     "geometry": geometry,
                     "properties": {
-                        "label": shapeItem?.shape?.label || shapeLabel || "",
+                        "label": shapeLabel.text,
                         "identity": "NEUTRAL",
                         "source": topicName,
                         "ttlSec": 0,
@@ -271,7 +308,7 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
                 }
             })
 
-            return topicShapeItems
+            return [...topicShapeItems, ...labels]
 
 
 
@@ -338,9 +375,11 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
         }
 
 
+        return labels
+
     } catch (error) {
         console.log("shape error")
-        return []
+        return labels
     }
 
 

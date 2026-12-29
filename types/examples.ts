@@ -155,6 +155,8 @@ export function describe(obj: GeometryObject): string {
       return `track ${obj.label} (${obj.trail.length} trail points) spd ${obj.properties.speed ?? '-'}`;
     case 'POINT':
       return `point ${obj.label}`;
+    case 'LABEL':
+      return `label ${obj.label}`;
     case 'LINE':
       return `line with ${obj.geometry.points.length} points`;
     case 'POLYGON':

@@ -34,6 +34,7 @@ export const KINDS = [
   'ELLIPSE',
   'SECTOR',
   'BEARING',
+  'LABEL', // text on its own, centred on its position
 ];
 
 export const IDENTITIES = [
@@ -67,6 +68,7 @@ const KIND_ALIASES = {
   STROBE: 'BEARING',
   LOB: 'BEARING',
   LINE_OF_BEARING: 'BEARING',
+  TEXT: 'LABEL',
 };
 
 const IDENTITY_ALIASES = {
@@ -228,6 +230,7 @@ export function normaliseGeometry(kind, g = {}) {
     }
     case 'TRACK':
     case 'POINT':
+    case 'LABEL':
       return { position: normalisePosition(g.position ?? g.center ?? g, 'geometry.position') };
 
     case 'LINE':
@@ -290,6 +293,15 @@ export function normaliseGeometry(kind, g = {}) {
 
 const given = (v) => v !== undefined && v !== null && v !== '';
 
+const POSITION_FIELDS = ['lat', 'latitude', 'lon', 'lng', 'long', 'longitude', 'range', 'rangeNm', 'rangeKm', 'rangeM', 'rangeYd', 'bearing', 'brg', 'azimuth'];
+
+/** Whether an optional position was filled in at all (valid or not); {} and empty strings count as left out. */
+export function hasPosition(position) {
+  if (!given(position)) return false;
+  if (Array.isArray(position)) return position.length > 0;
+  return typeof position !== 'object' || POSITION_FIELDS.some((k) => given(position[k]));
+}
+
 /** CSS colour, or the feed's 32-bit ARGB number (4294940672 = 0xFFFF9800 = opaque orange). */
 function normaliseColor(value) {
   if (typeof value === 'string' && value.trim() && !isNum(toNum(value))) return value.trim();
@@ -329,12 +341,8 @@ export function normaliseLabelDetail(detail) {
   try {
     if (typeof detail !== 'object' || Array.isArray(detail)) throw new ValidationError('"labelDetail" must be an object');
     const position = given(detail.position) ? detail.position : detail;
-    const hasPosition = Array.isArray(position)
-      ? position.length > 0
-      : typeof position !== 'object' ||
-        ['lat', 'latitude', 'lon', 'lng', 'long', 'longitude', 'range', 'rangeNm', 'rangeKm', 'rangeM', 'rangeYd', 'bearing', 'brg', 'azimuth'].some((k) => given(position[k]));
     const out = {};
-    if (hasPosition) out.position = normalisePosition(position, 'labelDetail.position');
+    if (hasPosition(position)) out.position = normalisePosition(position, 'labelDetail.position');
     if (given(detail.orientation)) out.orientation = norm360(requireNum(detail.orientation, 'labelDetail.orientation'));
     if (style) out.style = style;
     return Object.keys(out).length ? out : undefined;

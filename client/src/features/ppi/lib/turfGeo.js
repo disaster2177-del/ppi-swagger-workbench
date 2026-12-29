@@ -93,6 +93,7 @@ export function buildShape(obj, own, { leaderMinutes = 6, bearingLength = 50 } =
   const g = obj.geometry;
   switch (obj.kind) {
     case 'TRACK':
+    case 'LABEL':
     case 'POINT': {
       const coord = toLonLat(g.position, own);
       if (!coord) return null;

@@ -36,6 +36,7 @@ export const KIND_LABELS = {
   ELLIPSE: 'Ellipses (AOU)',
   SECTOR: 'Sectors / arcs',
   BEARING: 'Bearing lines (LOB)',
+  LABEL: 'Labels',
 };
 
 export const identityColor = (identity) => IDENTITY_COLORS[identity] ?? IDENTITY_COLORS.UNKNOWN;
