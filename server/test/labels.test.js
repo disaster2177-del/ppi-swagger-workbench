@@ -65,3 +65,24 @@ test('label placement is kept in MongoDB documents', () => {
   const doc = new Geometry({ _id: 'x', kind: 'POINT', labelDetail: { orientation: 20 } }).toObject();
   assert.deepEqual(doc.labelDetail, { orientation: 20 });
 });
+
+test('GeometryType feed: every shape type works with and without a label placement', () => {
+  const c = (x, y) => ({ coordSys: 'COORD_SYS_CART_BOW', rngXLatDr: x, brgYLongCr: y });
+  const axes = { majorAxis: 3704, minorAxis: 1852, majorAxisAngle: 30 };
+  const shapes = [
+    ['POINT', { 'Common.Point2D': c(0, 0) }],
+    ['LINE', { 'Common.ShapeLine': { startPoint: c(0, 0), endPoint: c(1852, 0) } }],
+    ['POLYGON', { 'Common.ShapePolygon': { vertices: [c(0, 0), c(1852, 0), c(0, 1852)] } }],
+    ['CIRCLE', { 'Common.ShapeCircle': { center: c(0, 0), radius: 1852 } }],
+    ['SECTOR', { 'Common.ShapeSector': { center: c(0, 0), radius: 1852, leftBearing: 10, rightBearing: 60 } }],
+    ['ELLIPSE', { 'Common.ShapeEllipse': { center: c(0, 0), ...axes } }],
+    ['ELLIPSE', { 'Common.ShapeEllipse': { coordSys: 'COORD_SYS_CART_BOW', center: { rngXLatDr: 0, brgYLongCr: 0 } }, ...axes }],
+  ];
+  const shapeList = shapes.map(([type, value]) => ({ shape: { type: `SHAPE_${type}`, info: { value } }, aes: { strokeType: 'STROKE_TYP_CONTINUOUS' } }));
+  const placement = { position: { lat: 20.1, lon: 70.1 }, orientation: 15 };
+  for (const extra of [placement, undefined]) {
+    const out = handleShapeList({ shapeList, labelList: shapes.map(([text]) => ({ text, ...extra })) }, 'GeometryType', at).map((s) => normaliseMessage(s));
+    assert.deepEqual(out.map((o) => [o.kind, o.label, o.labelDetail]), shapes.map(([type]) => [type, type, extra]));
+    for (const e of out.slice(5)) assert.deepEqual([e.geometry.semiMajor, e.geometry.semiMinor, e.geometry.orientation], [2, 1, 30]);
+  }
+});

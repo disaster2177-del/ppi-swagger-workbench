@@ -205,11 +205,12 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
                         orientation: ""
                     }
 
-                    const rawCoord = shapeItem.shape.info.value?.["Common.ShapeEllipse"]?.center;
+                    const value = shapeItem.shape.info.value;
+                    const ellipse = value?.["Common.ShapeEllipse"];
+                    const rawCoord = ellipse?.center;
 
-                    const centerCoordSystem = shapeItem.shape.info.value?.["Common.ShapeEllipse"]?.coordSys.split("COORD_SYS_").at(-1);
-
-                    geometry.orientation = majorAxisAngle
+                    // coordSys is on the centre point, as for the other shapes, or on the ellipse itself
+                    const centerCoordSystem = (rawCoord?.coordSys ?? ellipse?.coordSys)?.split("COORD_SYS_").at(-1);
 
                     if (centerCoordSystem === "GEOGRAPHIC") {
                         geometry.center = { lat: rawCoord.rngXLatDr, lon: rawCoord.brgYLongCr }
@@ -221,10 +222,10 @@ export const handleShapeList = (topicValue, topicName, ownShipPosition) => {
                         geometry.center = centerCoord;
                     }
 
-                    const majorAxis = shapeItem.shape.info.value?.majorAxis / 1852;
-                    const minorAxis = shapeItem.shape.info.value?.minorAxis / 1852;
+                    const majorAxis = (ellipse?.majorAxis ?? value?.majorAxis) / 1852;
+                    const minorAxis = (ellipse?.minorAxis ?? value?.minorAxis) / 1852;
 
-                    const majorAxisAngle = shapeItem.shape.info.value?.majorAxisAngle;
+                    const majorAxisAngle = ellipse?.majorAxisAngle ?? value?.majorAxisAngle;
                     geometry.semiMinor = minorAxis;
                     geometry.semiMajor = majorAxis;
                     geometry.orientation = majorAxisAngle;
